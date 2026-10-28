@@ -1,0 +1,6 @@
+include wx/filepicker.h
+
+class FilePickerCtrl : wxFilePickerCtrl
+    create(Window parent, Id id, string message, string wildcard, string path, Point pos, Size size, Style style) => new wxFilePickerCtrl(parent, id, path, message, wildcard, pos, size, style)
+    owned_string GetPath()
+    void SetPath(string path)

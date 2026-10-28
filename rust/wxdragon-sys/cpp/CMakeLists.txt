@@ -127,7 +127,6 @@ set(WXDRAGON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/accessible.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/fswatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/about.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/activity_indicator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/animation_ctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/app.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/appprogress.cpp
@@ -150,7 +149,6 @@ set(WXDRAGON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/colourdialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/colourpickerctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/combobox.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/commandlinkbutton.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dataobject.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dataview.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dataviewtreectrl.cpp
@@ -163,7 +161,6 @@ set(WXDRAGON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dir_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/display.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/dirpickerctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dnd.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/droptarget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/editablelistbox.cpp
@@ -172,7 +169,6 @@ set(WXDRAGON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/event_type_registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/file_ctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/file_dialog.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/filepickerctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/font_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/fontpickerctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/frame.cpp
@@ -194,27 +190,23 @@ set(WXDRAGON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/notificationmessage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/infobar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/richtooltip.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/panel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/print.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/preferences.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/progressdialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/propertygrid.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/radiobox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/rearrangelist.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/scrollbar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/scrolled_window.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/search_ctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/single_choice_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/singleinstancechecker.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/sizer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/slider.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/spinctrl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/spinctrldouble.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/splitterwindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/static_bitmap.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/generic_static_bitmap.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/platform_aware_staticbitmap_handler.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/staticbox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/statusbar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/syssettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/taskbar.cpp
