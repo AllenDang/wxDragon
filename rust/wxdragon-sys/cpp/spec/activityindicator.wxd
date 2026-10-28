@@ -1,0 +1,8 @@
+include wx/activityindicator.h
+
+class ActivityIndicator : wxActivityIndicator
+    # wxActivityIndicator has no style parameter, so `style` is ignored
+    create(Window parent, int id, int x, int y, int w, int h, int64_t style) => new wxActivityIndicator(parent, id, wxPoint(x, y), wxSize(w, h))
+    void Start()
+    void Stop()
+    bool IsRunning()

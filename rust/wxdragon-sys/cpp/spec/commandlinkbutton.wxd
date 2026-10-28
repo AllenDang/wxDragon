@@ -1,0 +1,5 @@
+include wx/commandlinkbutton.h
+
+class CommandLinkButton : wxCommandLinkButton
+    create(Window parent, Id id, string mainLabel, string note, Point pos, Size size, Style style)
+    void SetNote(string note)

@@ -1,0 +1,6 @@
+include wx/scrolbar.h
+
+class ScrollBar : wxScrollBar
+    create(Window parent, Id id, Point pos, Size size, Style style, string? name = wxScrollBarNameStr) => new wxScrollBar(parent, id, pos, size, style, wxDefaultValidator, name)
+    void SetScrollbar(int position, int thumbSize, int range, int pageSize, bool refresh)
+    int GetThumbPosition()

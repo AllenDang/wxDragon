@@ -1,0 +1,6 @@
+include wx/filepicker.h
+
+class DirPickerCtrl : wxDirPickerCtrl
+    create(Window parent, Id id, string? message = wxDirSelectorPromptStr, string path, Point pos, Size size, Style style) => new wxDirPickerCtrl(parent, id, path, message, pos, size, style)
+    string GetPath() const
+    void SetPath(string path)
