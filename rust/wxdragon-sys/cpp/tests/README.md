@@ -19,7 +19,8 @@ The DataView regression for #160 also runs on the OS main thread. It checks the
 default and opt-in container-column policies, shared-model refresh, label/state
 updates, sorting, expansion, deletion and callback cleanup. On macOS it queries
 the real `NSOutlineView` accessibility rows and their text/checkbox/disclosure
-elements (not just model values):
+elements (not just model values). It also verifies the attribute callback for
+#271, including colour and font conversion and the default styling fallback:
 
 ```sh
 cmake --build target/debug/wxdragon_sys_cmake_build/build --target dataview_container_columns_test --config Debug
@@ -29,6 +30,7 @@ cargo test -p wxdragon --test dataview_container_columns
 
 The Rust test verifies the safe API through rendering callbacks, cloned model
 handles, enabling/disabling after association, and release of model userdata.
+It checks that a visible custom-tree cell requests its attributes through Rust.
 
 This reuses Cargo's CMake cache and downloaded wxWidgets source. Adjust the build
 path if using a custom `CARGO_TARGET_DIR` or `WXDRAGON_SYS_BUILD_DIR`.

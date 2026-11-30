@@ -4,6 +4,7 @@
 #include <wx/dataview.h>
 #include <wx/log.h>
 #include <wx/object.h> // For wxIsKindOf macro
+#include "dataview_item_attr.h"
 #include "wxd_utils.h"
 
 // Forward declaration for Rust function that properly handles Box::from_raw()
@@ -71,36 +72,16 @@ public:
     virtual bool
     GetAttrByRow(unsigned int row, unsigned int col, wxDataViewItemAttr& attr) const override
     {
-        if (m_get_attr) {
-            wxd_DataViewItemAttr_t rust_attr;
-            bool has_attr = m_get_attr(m_userdata, static_cast<uint64_t>(row),
-                                       static_cast<uint64_t>(col), &rust_attr);
+        if (!m_get_attr)
+            return false;
 
-            if (has_attr) {
-                if (rust_attr.has_text_colour) {
-                    attr.SetColour(wxColour(rust_attr.text_colour_red, rust_attr.text_colour_green,
-                                            rust_attr.text_colour_blue,
-                                            rust_attr.text_colour_alpha));
-                }
+        wxd_DataViewItemAttr_t rust_attr{};
+        if (!m_get_attr(m_userdata, static_cast<uint64_t>(row), static_cast<uint64_t>(col),
+                        &rust_attr))
+            return false;
 
-                if (rust_attr.has_bg_colour) {
-                    attr.SetBackgroundColour(
-                        wxColour(rust_attr.bg_colour_red, rust_attr.bg_colour_green,
-                                 rust_attr.bg_colour_blue, rust_attr.bg_colour_alpha));
-                }
-
-                if (rust_attr.bold) {
-                    attr.SetBold(true);
-                }
-
-                if (rust_attr.italic) {
-                    attr.SetItalic(true);
-                }
-
-                return true;
-            }
-        }
-        return false;
+        wxd_cpp_utils::apply_dataview_item_attr(rust_attr, attr);
+        return true;
     }
 
     virtual bool

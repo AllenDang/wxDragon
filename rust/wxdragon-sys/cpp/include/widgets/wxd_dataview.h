@@ -239,7 +239,7 @@ wxd_DataViewVirtualListModel_CreateWithCallbacks(
     wxd_dataview_model_is_enabled_callback is_enabled_callback);
 
 // Custom tree model with callbacks: create a wxDataViewModel subclass that
-// forwards GetParent/IsContainer/GetChildren/GetValue/SetValue/IsEnabled/Compare
+// forwards GetParent/IsContainer/GetChildren/GetValue/SetValue/IsEnabled/Compare/GetAttr
 // to C callbacks supplied in a struct allocated by the caller.
 
 // Callback function types for custom CustomDataViewTreeModel (C-compatible)
@@ -256,12 +256,16 @@ typedef bool (*wxd_dataview_tree_model_set_value_fn)(void* userdata, void* item,
 typedef bool (*wxd_dataview_tree_model_is_enabled_fn)(void* userdata, void* item, unsigned int col);
 typedef int (*wxd_dataview_tree_model_compare_fn)(void* userdata, void* item1, void* item2,
                                                   unsigned int col, bool ascending);
+// Return true to apply the attributes written to attr, or false for default styling.
+typedef bool (*wxd_dataview_tree_model_get_attr_fn)(void* userdata, void* item, unsigned int col,
+                                                    wxd_DataViewItemAttr_t* attr);
 // Optional destructor callback for userdata. If provided, this function is
 // called with the `userdata` pointer to allow the owner to reclaim it using
 // the proper Rust type/destructor across the FFI boundary.
 typedef void (*wxd_dataview_tree_model_userdata_free_fn)(void* userdata);
 
 // Struct bundling callbacks. This is the public ABI for custom tree models.
+// Callers must use the matching header/library and initialize unused callbacks to NULL.
 typedef struct wxd_DataViewTreeModel_Callbacks {
     void* userdata;
     wxd_dataview_tree_model_userdata_free_fn userdata_free;
@@ -273,6 +277,7 @@ typedef struct wxd_DataViewTreeModel_Callbacks {
     wxd_dataview_tree_model_set_value_fn set_value;
     wxd_dataview_tree_model_is_enabled_fn is_enabled;
     wxd_dataview_tree_model_compare_fn compare;
+    wxd_dataview_tree_model_get_attr_fn get_attr; // Optional; NULL uses default styling.
 } wxd_DataViewTreeModel_Callbacks;
 
 /**

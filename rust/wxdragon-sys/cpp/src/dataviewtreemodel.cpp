@@ -3,6 +3,7 @@
 #include "../include/wxdragon.h"
 
 #include "wx/dataview.h"
+#include "dataview_item_attr.h"
 #include <vector>
 
 // Declare the Rust-side drop function that knows how to free Box-allocated
@@ -113,6 +114,20 @@ public:
             this->ValueChanged(item, col);
         }
         return result;
+    }
+
+    bool
+    GetAttr(const wxDataViewItem& item, unsigned int col, wxDataViewItemAttr& attr) const override
+    {
+        if (!m_cb || !m_cb->get_attr)
+            return false;
+
+        wxd_DataViewItemAttr_t rust_attr{};
+        if (!m_cb->get_attr(m_cb->userdata, item.GetID(), col, &rust_attr))
+            return false;
+
+        wxd_cpp_utils::apply_dataview_item_attr(rust_attr, attr);
+        return true;
     }
 
     bool

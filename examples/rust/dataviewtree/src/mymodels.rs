@@ -5,7 +5,7 @@ use wxdragon::prelude::*;
 pub fn create_music_tree_model(data: Rc<RefCell<MusicTree>>) -> CustomDataViewTreeModel {
     // SAFETY: every node lives in an Rc in the tree, so its address is stable while it is in the tree, and the menu handlers in main.rs call item_deleted right after taking a node out of it.
     unsafe {
-        CustomDataViewTreeModel::new(
+        CustomDataViewTreeModel::new_with_attr(
             data,
             move |data: &Rc<RefCell<MusicTree>>, item: Option<&MusicNode>| match item {
                 None => None,
@@ -30,10 +30,17 @@ pub fn create_music_tree_model(data: Rc<RefCell<MusicTree>>) -> CustomDataViewTr
             },
             get_value_cb,
             Some(set_value_cb),
+            Some(get_attr_cb),
             Some(move |_: &Rc<RefCell<MusicTree>>, _: Option<&MusicNode>, _: u32| true),
             Some(compare_cb),
         )
     }
+}
+
+fn get_attr_cb(_: &Rc<RefCell<MusicTree>>, item: Option<&MusicNode>, col: u32) -> Option<DataViewItemAttr> {
+    let node = item?;
+    (col == 0 && matches!(node.node_type, NodeType::Branch))
+        .then(|| DataViewItemAttr::new().with_bold(true).with_text_colour(35, 120, 168, 255))
 }
 
 fn get_value_cb(data: &Rc<RefCell<MusicTree>>, item: Option<&MusicNode>, col: u32) -> Variant {

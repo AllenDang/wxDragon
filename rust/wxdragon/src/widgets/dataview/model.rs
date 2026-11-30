@@ -418,6 +418,7 @@ struct OwnedTreeCallbacks {
     set_value: Option<Box<dyn Fn(&dyn Any, *mut std::ffi::c_void, u32, &Variant) -> bool>>,
     is_enabled: Option<Box<dyn Fn(&dyn Any, *mut std::ffi::c_void, u32) -> bool>>,
     compare: Option<Box<dyn Fn(&dyn Any, *mut std::ffi::c_void, *mut std::ffi::c_void, u32, bool) -> i32>>,
+    get_attr: Option<Box<dyn Fn(&dyn Any, *mut std::ffi::c_void, u32) -> Option<DataViewItemAttr>>>,
 }
 
 impl CustomDataViewTreeModel {
@@ -426,6 +427,8 @@ impl CustomDataViewTreeModel {
     ///
     /// The supplied closures use `*mut N` for item pointers; a null pointer
     /// represents the root item (same convention as the C++ API).
+    ///
+    /// Use [`Self::new_with_attr`] to style individual cells.
     ///
     /// # Safety
     ///
@@ -475,6 +478,57 @@ impl CustomDataViewTreeModel {
         // compare expects two concrete items (non-root)
         CMP: for<'a> Fn(&T, &'a N, &'a N, u32, bool) -> i32 + 'static,
     {
+        // SAFETY: this constructor has the same node pointer contract as new_with_attr.
+        unsafe {
+            Self::new_with_attr(
+                data,
+                get_parent,
+                is_container,
+                get_children,
+                get_value,
+                set_value,
+                None::<fn(&T, Option<&N>, u32) -> Option<DataViewItemAttr>>,
+                is_enabled,
+                compare,
+            )
+        }
+    }
+
+    /// Creates a tree model with optional per-cell styling.
+    ///
+    /// `get_attr` receives the model data, the node (`None` for the invisible
+    /// root), and the model column index. Return `None` to use default styling.
+    /// Omit the callback with [`Self::new`] if no cells need custom styling.
+    /// Which attributes are rendered depends on the renderer and platform.
+    /// After changing an item's styling, notify the view with [`Self::item_changed`].
+    ///
+    /// # Safety
+    ///
+    /// The node pointer and lifetime requirements of [`Self::new`] apply.
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+    pub unsafe fn new_with_attr<T, N, GP, IC, GC, GV, SV, GA, IE, CMP>(
+        data: T,
+        get_parent: GP,
+        is_container: IC,
+        get_children: GC,
+        get_value: GV,
+        set_value: Option<SV>,
+        get_attr: Option<GA>,
+        is_enabled: Option<IE>,
+        compare: Option<CMP>,
+    ) -> Self
+    where
+        T: Any + 'static,
+        N: Any + 'static,
+        GP: for<'a> Fn(&T, Option<&'a N>) -> Option<*mut N> + 'static,
+        IC: for<'a> Fn(&T, Option<&'a N>) -> bool + 'static,
+        GC: for<'a> Fn(&T, Option<&'a N>) -> Vec<*mut N> + 'static,
+        GV: for<'a> Fn(&T, Option<&'a N>, u32) -> Variant + 'static,
+        SV: for<'a> Fn(&T, Option<&'a N>, u32, &Variant) -> bool + 'static,
+        GA: for<'a> Fn(&T, Option<&'a N>, u32) -> Option<DataViewItemAttr> + 'static,
+        IE: for<'a> Fn(&T, Option<&'a N>, u32) -> bool + 'static,
+        CMP: for<'a> Fn(&T, &'a N, &'a N, u32, bool) -> i32 + 'static,
+    {
         // Wrap typed data in a Box<dyn Any> and place it behind RefCell for safe interior mutability
         let boxed_data: Box<dyn Any> = Box::new(data);
 
@@ -512,7 +566,7 @@ impl CustomDataViewTreeModel {
                 let item_opt: Option<&N> = if item.is_null() {
                     None
                 } else {
-                    // SAFETY: the caller of `new` guarantees a non-null id is a live `N`.
+                    // SAFETY: the constructor requires every non-null id to point to a live N.
                     Some(unsafe { &*(item as *mut N) })
                 };
                 let vec_typed: Vec<*mut N> = get_children(t, item_opt);
@@ -539,6 +593,16 @@ impl CustomDataViewTreeModel {
                 f(t, item_opt, col, var)
             }) as Box<dyn Fn(&dyn Any, *mut std::ffi::c_void, u32, &Variant) -> bool>
         });
+
+        let any_get_attr = get_attr.map(|f| {
+            Box::new(move |any_data: &dyn Any, item: *mut std::ffi::c_void, col| {
+                let t = any_data.downcast_ref::<T>().unwrap();
+                // SAFETY: the constructor requires every non-null id to point to a live N.
+                let item_opt = unsafe { item.cast::<N>().as_ref() };
+                f(t, item_opt, col)
+            }) as Box<dyn Fn(&dyn Any, *mut std::ffi::c_void, u32) -> Option<DataViewItemAttr>>
+        });
+        let has_get_attr = any_get_attr.is_some();
 
         let any_is_enabled = is_enabled.map(|f| {
             Box::new(move |any_data: &dyn Any, item: *mut std::ffi::c_void, col| {
@@ -576,6 +640,7 @@ impl CustomDataViewTreeModel {
             set_value: any_set_value,
             is_enabled: any_is_enabled,
             compare: any_compare,
+            get_attr: any_get_attr,
         });
 
         // Raw pointer to OwnedTreeCallbacks which will be stored in the FFI userdata
@@ -593,6 +658,7 @@ impl CustomDataViewTreeModel {
             set_value: Some(trampoline_set_value),
             is_enabled: Some(trampoline_is_enabled),
             compare: Some(trampoline_compare),
+            get_attr: has_get_attr.then_some(trampoline_get_attr),
         };
 
         // Box the FFI struct and hand ownership to C++ by passing a raw pointer
@@ -885,6 +951,29 @@ extern "C" fn trampoline_set_value(
         } else {
             false
         }
+    })
+}
+
+extern "C" fn trampoline_get_attr(
+    userdata: *mut std::ffi::c_void,
+    item: *mut std::ffi::c_void,
+    col: u32,
+    attr: *mut ffi::wxd_DataViewItemAttr_t,
+) -> bool {
+    crate::utils::guard_ffi_callback("trampoline_get_attr", false, || {
+        if userdata.is_null() || attr.is_null() {
+            return false;
+        }
+        let cb = unsafe { &*userdata.cast::<OwnedTreeCallbacks>() };
+        let Some(get_attr) = &cb.get_attr else {
+            return false;
+        };
+        let data = cb.userdata.borrow();
+        let Some(attrs) = get_attr(&**data, item, col) else {
+            return false;
+        };
+        unsafe { attr.write(attrs.to_raw()) };
+        true
     })
 }
 
@@ -1228,4 +1317,72 @@ pub extern "C" fn wxd_Drop_Rust_CustomModelCallbacks(ptr: *mut c_void) {
             }
         }
     })
+}
+
+#[cfg(test)]
+mod tree_attr_tests {
+    use super::*;
+    use std::ptr;
+
+    #[test]
+    fn tree_attr_trampoline_returns_style_only_for_matching_cells() {
+        static NODE: u8 = 42;
+        let item = ptr::from_ref(&NODE).cast_mut().cast();
+        // SAFETY: the only non-null item we pass is a live static u8, read immutably.
+        let model = unsafe {
+            CustomDataViewTreeModel::new_with_attr(
+                17_u8,
+                |_: &u8, _: Option<&u8>| None,
+                |_, item: Option<&u8>| item.is_none(),
+                |_, _: Option<&u8>| Vec::new(),
+                |_, _: Option<&u8>, _| Variant::from(false),
+                None::<fn(&u8, Option<&u8>, u32, &Variant) -> bool>,
+                Some(|data: &u8, item: Option<&u8>, col| match (item, col) {
+                    (Some(node), 2) if *data == 17 && ptr::eq(node, &NODE) => Some(
+                        DataViewItemAttr::new()
+                            .with_bold(true)
+                            .with_text_colour(11, 22, 33, 44)
+                            .with_bg_colour(55, 66, 77, 88),
+                    ),
+                    (None, 2) => Some(DataViewItemAttr::new().with_italic(true)),
+                    (_, 3) => panic!("intentional callback panic"),
+                    _ => None,
+                }),
+                None::<fn(&u8, Option<&u8>, u32) -> bool>,
+                None::<fn(&u8, &u8, &u8, u32, bool) -> i32>,
+            )
+        };
+        let userdata = model.callbacks.cast();
+        let mut attrs = DataViewItemAttr::new().to_raw();
+        assert!(trampoline_get_attr(userdata, item, 2, &mut attrs));
+        assert!(attrs.bold && !attrs.italic);
+        assert!(attrs.has_text_colour && attrs.has_bg_colour);
+        assert_eq!(
+            [
+                attrs.text_colour_red,
+                attrs.text_colour_green,
+                attrs.text_colour_blue,
+                attrs.text_colour_alpha
+            ],
+            [11, 22, 33, 44],
+        );
+        assert_eq!(
+            [
+                attrs.bg_colour_red,
+                attrs.bg_colour_green,
+                attrs.bg_colour_blue,
+                attrs.bg_colour_alpha
+            ],
+            [55, 66, 77, 88],
+        );
+        assert!(trampoline_get_attr(userdata, ptr::null_mut(), 2, &mut attrs));
+        assert!(!attrs.bold && attrs.italic);
+        assert!(!attrs.has_text_colour && !attrs.has_bg_colour);
+        assert!(!trampoline_get_attr(userdata, item, 1, &mut attrs));
+        assert!(!trampoline_get_attr(userdata, item, 3, &mut attrs));
+        assert!(
+            !attrs.bold && attrs.italic,
+            "callbacks that return false must leave the output alone"
+        );
+    }
 }

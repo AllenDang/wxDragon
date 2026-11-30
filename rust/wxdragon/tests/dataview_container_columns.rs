@@ -13,6 +13,7 @@ struct Tree {
     group: Box<Node>,
     leaf: Box<Node>,
     label_reads: Rc<Cell<usize>>,
+    styled_cells: Rc<Cell<usize>>,
     dropped: Rc<Cell<bool>>,
 }
 
@@ -33,9 +34,10 @@ fn main() {
 
     wxdragon::main(move |app| {
         let reads = Rc::new(Cell::new(0));
+        let styled_cells = Rc::new(Cell::new(0));
         // SAFETY: both nodes are boxed in the tree, which the model owns, and neither is ever removed.
         let model = unsafe {
-            CustomDataViewTreeModel::new(
+            CustomDataViewTreeModel::new_with_attr(
                 Tree {
                     group: Box::new(Node {
                         container: true,
@@ -46,6 +48,7 @@ fn main() {
                         label: "Leaf B",
                     }),
                     label_reads: reads.clone(),
+                    styled_cells: styled_cells.clone(),
                     dropped: dropped_in_loop,
                 },
                 |tree: &Tree, node: Option<&Node>| {
@@ -70,6 +73,14 @@ fn main() {
                     }
                 },
                 None::<fn(&Tree, Option<&Node>, u32, &Variant) -> bool>,
+                Some(|tree: &Tree, node: Option<&Node>, col| {
+                    if node.is_some_and(|node| std::ptr::eq(node, tree.group.as_ref())) && col == 1 {
+                        tree.styled_cells.set(tree.styled_cells.get() + 1);
+                        Some(DataViewItemAttr::new().with_bold(true))
+                    } else {
+                        None
+                    }
+                }),
                 None::<fn(&Tree, Option<&Node>, u32) -> bool>,
                 None::<fn(&Tree, &Node, &Node, u32, bool) -> i32>,
             )
@@ -126,6 +137,7 @@ fn main() {
                 }
                 1 => {
                     assert!(reads.get() > 0, "opt-in did not fetch the group label through Rust callbacks");
+                    assert!(styled_cells.get() > 0, "visible group label did not request its attributes");
                     passed_in_loop.set(passed_in_loop.get() + 1);
                     cloned_model.set_container_columns(false);
                     reads.set(0);

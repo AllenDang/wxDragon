@@ -103,6 +103,34 @@ GetValue(void* userdata, void* item, unsigned col)
     return reinterpret_cast<wxd_Variant_t*>(value);
 }
 
+static bool
+GetAttr(void* userdata, void* item, unsigned col, wxd_DataViewItemAttr_t* attr)
+{
+    auto& tree = *static_cast<Tree*>(userdata);
+    if (!item && col == 2) {
+        attr->italic = true;
+        return true;
+    }
+
+    // Write even for an unstyled cell to verify that false suppresses the output.
+    attr->bold = true;
+    if (item != &tree.leafA || col != 1)
+        return false;
+
+    attr->italic = true;
+    attr->has_text_colour = true;
+    attr->text_colour_red = 21;
+    attr->text_colour_green = 42;
+    attr->text_colour_blue = 63;
+    attr->text_colour_alpha = 84;
+    attr->has_bg_colour = true;
+    attr->bg_colour_red = 120;
+    attr->bg_colour_green = 140;
+    attr->bg_colour_blue = 160;
+    attr->bg_colour_alpha = 180;
+    return true;
+}
+
 static wxDataViewCtrl*
 CreateView(wxWindow* parent, wxDataViewModel* model)
 {
@@ -173,6 +201,21 @@ CheckRow(wxDataViewCtrl* view, unsigned index, const wxString& label, bool conta
 static void
 TestTree(wxFrame* frame, Tree& tree)
 {
+    // Release the caller's reference on every exit, including assertion failure.
+    auto release = [](wxDataViewModel* m) { m->DecRef(); };
+    const wxDataViewItem groupA(&tree.groupA), groupB(&tree.groupB), leafA(&tree.leafA);
+    wxDataViewItemAttr plain;
+    {
+        Tree unstyled;
+        auto* cb = new wxd_DataViewTreeModel_Callbacks{};
+        cb->userdata = &unstyled;
+        auto* model =
+            reinterpret_cast<wxDataViewModel*>(wxd_DataViewTreeModel_CreateWithCallbacks(cb));
+        std::unique_ptr<wxDataViewModel, decltype(release)> owned(model, release);
+        Check(!model->GetAttr(wxDataViewItem(&unstyled.leafA), 1, plain) && plain.IsDefault(),
+              "absent attribute callback changed styling");
+    }
+
     auto* cb = new wxd_DataViewTreeModel_Callbacks{};
     cb->userdata = &tree;
     cb->get_parent = GetParent;
@@ -180,12 +223,25 @@ TestTree(wxFrame* frame, Tree& tree)
     cb->get_children = GetChildren;
     cb->free_children = FreeChildren;
     cb->get_value = GetValue;
+    cb->get_attr = GetAttr;
     auto* handle = wxd_DataViewTreeModel_CreateWithCallbacks(cb);
     auto* model = reinterpret_cast<wxDataViewModel*>(handle);
-    // Release the caller's reference on every exit, including assertion failure.
-    auto release = [](wxDataViewModel* m) { m->DecRef(); };
     std::unique_ptr<wxDataViewModel, decltype(release)> owned(model, release);
-    const wxDataViewItem groupA(&tree.groupA), groupB(&tree.groupB), leafA(&tree.leafA);
+
+    wxDataViewItemAttr styled;
+    Check(model->GetAttr(leafA, 1, styled), "attribute callback did not match the item and column");
+    Check(styled.GetBold() && styled.GetItalic(), "font attributes were not copied");
+    Check(styled.GetColour() == wxColour(21, 42, 63, 84), "foreground colour was not copied");
+    Check(styled.GetBackgroundColour() == wxColour(120, 140, 160, 180),
+          "background colour was not copied");
+    wxDataViewItemAttr rootStyle;
+    Check(model->GetAttr(wxDataViewItem{}, 2, rootStyle) && rootStyle.GetItalic() &&
+              !rootStyle.GetBold(),
+          "invisible root ID or column was not forwarded to the attribute callback");
+    Check(!model->GetAttr(leafA, 0, plain) && !model->GetAttr(groupA, 1, plain) &&
+              plain.IsDefault(),
+          "attribute callback styled an item or column that returned false");
+
     Check(!model->HasContainerColumns(groupA), "default container policy changed");
     Check(model->HasValue(groupA, 0), "first container column hidden");
     Check(!model->HasValue(groupA, 1), "default must hide non-first container columns");
