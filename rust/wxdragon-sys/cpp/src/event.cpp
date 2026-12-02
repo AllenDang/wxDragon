@@ -50,6 +50,7 @@
 #include "../src/wxd_utils.h"
 #if wxdUSE_AUI && wxUSE_AUI
 #include <wx/aui/framemanager.h>
+#include <wx/aui/auibook.h>
 #endif
 #include <wx/dynarray.h>
 #include <wx/log.h>
@@ -143,7 +144,8 @@ IsVetableEventType(wxEventType eventType)
 
 // AUI events
 #if wxdUSE_AUI && wxUSE_AUI
-    if (eventType == wxEVT_AUI_PANE_CLOSE) {
+    if (eventType == wxEVT_AUI_PANE_CLOSE || eventType == wxEVT_AUINOTEBOOK_PAGE_CHANGING ||
+        eventType == wxEVT_AUINOTEBOOK_PAGE_CLOSE) {
         return true;
     }
 #endif
@@ -1299,6 +1301,20 @@ get_wx_event_type_for_c_enum(WXDEventTypeCEnum c_enum_val)
         return wxEVT_SPIN;
     case WXD_EVENT_TYPE_SPINCTRLDOUBLE:
         return wxEVT_SPINCTRLDOUBLE;
+
+    // AUI notebook events
+#if wxdUSE_AUI && wxUSE_AUI
+    case WXD_EVENT_TYPE_AUI_NOTEBOOK_PAGE_CHANGING:
+        return wxEVT_AUINOTEBOOK_PAGE_CHANGING;
+    case WXD_EVENT_TYPE_AUI_NOTEBOOK_PAGE_CHANGED:
+        return wxEVT_AUINOTEBOOK_PAGE_CHANGED;
+    case WXD_EVENT_TYPE_AUI_NOTEBOOK_PAGE_CLOSE:
+        return wxEVT_AUINOTEBOOK_PAGE_CLOSE;
+    case WXD_EVENT_TYPE_AUI_NOTEBOOK_PAGE_CLOSED:
+        return wxEVT_AUINOTEBOOK_PAGE_CLOSED;
+    case WXD_EVENT_TYPE_AUI_NOTEBOOK_DRAG_DONE:
+        return wxEVT_AUINOTEBOOK_DRAG_DONE;
+#endif
 
     // Notebook events
     case WXD_EVENT_TYPE_NOTEBOOK_PAGE_CHANGED:

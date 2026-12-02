@@ -7,6 +7,50 @@
 
 extern "C" {
 
+WXD_EXPORTED wxd_Window_t* wxd_AuiNotebook_GetActiveTabCtrl(wxd_AuiNotebook_t* self)
+{
+    auto* notebook = reinterpret_cast<wxAuiNotebook*>(self);
+    return notebook && notebook->GetPageCount() != 0
+        ? reinterpret_cast<wxd_Window_t*>(notebook->GetActiveTabCtrl()) : nullptr;
+}
+
+
+WXD_EXPORTED size_t
+wxd_AuiNotebook_GetPageOrder(wxd_AuiNotebook_t* self, size_t* indices, size_t capacity)
+{
+    auto* notebook = reinterpret_cast<wxAuiNotebook*>(self);
+    if (!notebook) return 0;
+    size_t count = 0;
+    for (auto* tabs : notebook->GetAllTabCtrls()) {
+        for (size_t i = 0; i < tabs->GetPageCount(); ++i) {
+            const int index = notebook->GetPageIndex(tabs->GetPage(i).window);
+            if (index == wxNOT_FOUND) continue;
+            if (indices && count < capacity) indices[count] = static_cast<size_t>(index);
+            ++count;
+        }
+    }
+    return count;
+}
+
+WXD_EXPORTED int32_t wxd_AuiNotebookEvent_GetSelection(wxd_Event_t* event)
+{
+    auto* native = dynamic_cast<wxAuiNotebookEvent*>(reinterpret_cast<wxEvent*>(event));
+    return native ? native->GetSelection() : wxNOT_FOUND;
+}
+
+WXD_EXPORTED int32_t wxd_AuiNotebookEvent_GetOldSelection(wxd_Event_t* event)
+{
+    auto* native = dynamic_cast<wxAuiNotebookEvent*>(reinterpret_cast<wxEvent*>(event));
+    return native ? native->GetOldSelection() : wxNOT_FOUND;
+}
+
+WXD_EXPORTED void wxd_AuiNotebookEvent_Allow(wxd_Event_t* event)
+{
+    auto* native = dynamic_cast<wxAuiNotebookEvent*>(reinterpret_cast<wxEvent*>(event));
+    if (native) native->Allow();
+}
+
+
 WXD_EXPORTED wxd_AuiNotebook_t*
 wxd_AuiNotebook_Create(wxd_Window_t* parent, int id, wxd_Point pos, wxd_Size size, int64_t style)
 {

@@ -12,8 +12,19 @@ widget_style_enum!(
     name: AuiNotebookStyle,
     doc: "Style flags for AuiNotebook.",
     variants: {
-        Default: 0x00000001 | 0x00000002 | 0x00000004 | 0x00000010 | 0x00000040 | 0x00000200, "Default AuiNotebook style."
-        // Add any specific AuiNotebook styles here once available via ffi constants
+        Top: ffi::WXD_AUI_NB_TOP, "wxAUI_NB_TOP.",
+        Bottom: ffi::WXD_AUI_NB_BOTTOM, "wxAUI_NB_BOTTOM.",
+        TabSplit: ffi::WXD_AUI_NB_TAB_SPLIT, "wxAUI_NB_TAB_SPLIT.",
+        TabMove: ffi::WXD_AUI_NB_TAB_MOVE, "wxAUI_NB_TAB_MOVE.",
+        TabExternalMove: ffi::WXD_AUI_NB_TAB_EXTERNAL_MOVE, "wxAUI_NB_TAB_EXTERNAL_MOVE.",
+        TabFixedWidth: ffi::WXD_AUI_NB_TAB_FIXED_WIDTH, "wxAUI_NB_TAB_FIXED_WIDTH.",
+        ScrollButtons: ffi::WXD_AUI_NB_SCROLL_BUTTONS, "wxAUI_NB_SCROLL_BUTTONS.",
+        WindowListButton: ffi::WXD_AUI_NB_WINDOWLIST_BUTTON, "wxAUI_NB_WINDOWLIST_BUTTON.",
+        CloseButton: ffi::WXD_AUI_NB_CLOSE_BUTTON, "wxAUI_NB_CLOSE_BUTTON.",
+        CloseOnActiveTab: ffi::WXD_AUI_NB_CLOSE_ON_ACTIVE_TAB, "wxAUI_NB_CLOSE_ON_ACTIVE_TAB.",
+        CloseOnAllTabs: ffi::WXD_AUI_NB_CLOSE_ON_ALL_TABS, "wxAUI_NB_CLOSE_ON_ALL_TABS.",
+        MiddleClickClose: ffi::WXD_AUI_NB_MIDDLE_CLICK_CLOSE, "wxAUI_NB_MIDDLE_CLICK_CLOSE.",
+        Default: ffi::WXD_AUI_NB_DEFAULT_STYLE, "wxAUI_NB_DEFAULT_STYLE."
     },
     default_variant: Default
 );
@@ -229,6 +240,40 @@ impl WxEvtHandler for AuiNotebook {
 
 // Implement common event traits that all Window-based widgets support
 impl crate::event::WindowEvents for AuiNotebook {}
+
+impl crate::event::AuiNotebookEvents for AuiNotebook {}
+
+impl AuiNotebook {
+    /// Returns the active tab strip as a lifetime-tracked window, if one exists.
+    /// Use it for focus or mouse handlers. Split notebooks can change their
+    /// active tab strip; re-query after splitting or removing a tab group.
+    pub fn get_active_tab_ctrl(&self) -> Option<Window> {
+        let ptr = self.notebook_ptr();
+        if ptr.is_null() {
+            return None;
+        }
+        let tabs = unsafe { ffi::wxd_AuiNotebook_GetActiveTabCtrl(ptr) };
+        if tabs.is_null() {
+            None
+        } else {
+            Some(unsafe { Window::from_ptr(tabs) })
+        }
+    }
+
+    /// Returns logical page indices in visual tab order. Split tab controls are
+    /// concatenated in wxWidgets' tab-control order. Unlike page indices, this
+    /// order changes when the user drags a tab within its tab control.
+    pub fn get_page_order(&self) -> Vec<usize> {
+        let ptr = self.notebook_ptr();
+        if ptr.is_null() {
+            return Vec::new();
+        }
+        let mut pages = vec![0; self.page_count()];
+        let count = unsafe { ffi::wxd_AuiNotebook_GetPageOrder(ptr, pages.as_mut_ptr(), pages.len()) };
+        pages.truncate(count.min(pages.len()));
+        pages
+    }
+}
 
 // Use widget_builder macro to create the builder
 widget_builder!(

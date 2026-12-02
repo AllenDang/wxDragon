@@ -170,6 +170,14 @@ wxd_AuiMDIChildFrame_Create(wxd_AuiMDIParentFrame_t* parent, int id, const char*
 // Potentially other wxAuiMDIChildFrame specific functions will be added here.
 
 // --- wxAuiNotebook ---
+WXD_EXPORTED wxd_Window_t* wxd_AuiNotebook_GetActiveTabCtrl(wxd_AuiNotebook_t* self);
+// Returns the total number of pages, copying up to capacity logical indices in
+// visual order. With split controls, concatenates their respective tab orders.
+WXD_EXPORTED size_t
+wxd_AuiNotebook_GetPageOrder(wxd_AuiNotebook_t* self, size_t* indices, size_t capacity);
+WXD_EXPORTED int32_t wxd_AuiNotebookEvent_GetSelection(wxd_Event_t* event);
+WXD_EXPORTED int32_t wxd_AuiNotebookEvent_GetOldSelection(wxd_Event_t* event);
+WXD_EXPORTED void wxd_AuiNotebookEvent_Allow(wxd_Event_t* event);
 WXD_EXPORTED wxd_AuiNotebook_t*
 wxd_AuiNotebook_Create(wxd_Window_t* parent, int id, wxd_Point pos, wxd_Size size, int64_t style);
 
