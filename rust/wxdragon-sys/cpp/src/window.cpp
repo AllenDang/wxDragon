@@ -582,6 +582,14 @@ wxd_Window_HasFocus(wxd_Window_t* window)
 }
 
 WXD_EXPORTED bool
+wxd_Window_ContainsFocus(wxd_Window_t* window)
+{
+    auto* native = reinterpret_cast<wxWindow*>(window);
+    auto* focus = wxWindow::FindFocus();
+    return native && focus && (native == focus || native->IsDescendant(focus));
+}
+
+WXD_EXPORTED bool
 wxd_Window_CanAcceptFocus(wxd_Window_t* window)
 {
     wxWindow* wx_window = reinterpret_cast<wxWindow*>(window);

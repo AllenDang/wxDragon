@@ -133,6 +133,8 @@ wxd_Window_SetFocus(wxd_Window_t* window);
 WXD_EXPORTED bool
 wxd_Window_HasFocus(wxd_Window_t* window);
 WXD_EXPORTED bool
+wxd_Window_ContainsFocus(wxd_Window_t* window);
+WXD_EXPORTED bool
 wxd_Window_CanAcceptFocus(wxd_Window_t* window);
 WXD_EXPORTED bool
 wxd_Window_AcceptsFocusFromKeyboard(wxd_Window_t* window);

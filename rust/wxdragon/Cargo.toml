@@ -113,3 +113,8 @@ harness = false
 [[test]]
 name = "virtual_list_images"
 harness = false
+
+[[test]]
+name = "aui_notebook_events"
+required-features = ["aui"]
+harness = false

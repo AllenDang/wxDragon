@@ -1114,6 +1114,14 @@ pub trait WxWidget: std::any::Any {
         }
     }
 
+    /// Returns true if this window or one of its descendants has keyboard focus.
+    /// Useful for composite controls whose internal windows receive focus.
+    /// Returns false after the window has been destroyed.
+    fn contains_focus(&self) -> bool {
+        let handle = self.handle_ptr();
+        !handle.is_null() && unsafe { ffi::wxd_Window_ContainsFocus(handle) }
+    }
+
     /// Returns `true` if this window can accept focus.
     ///
     /// This is typically `true` for interactive controls like buttons and text fields,
@@ -2332,6 +2340,8 @@ impl WxWidget for Window {
 }
 
 // --- Event Handling Implementation ---
+
+impl crate::event::WindowEvents for Window {}
 
 impl WxEvtHandler for Window {
     unsafe fn get_event_handler_ptr(&self) -> *mut ffi::wxd_EvtHandler_t {

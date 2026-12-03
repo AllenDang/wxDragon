@@ -1095,6 +1095,9 @@ impl WxEvtHandler for ListCtrl {
     }
 }
 
+// Generic GTK lists forward focus events from their internal list window.
+impl crate::event::WindowEvents for ListCtrl {}
+
 // Implement scrolling functionality for ListCtrl
 impl crate::scrollable::WxScrollable for ListCtrl {}
 
