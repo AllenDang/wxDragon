@@ -4,6 +4,7 @@
 #include "../wxd_types.h"
 
 typedef char* (*wxd_listctrl_virtual_text_callback)(void* userdata, int64_t item, int32_t col);
+typedef int32_t (*wxd_listctrl_virtual_image_callback)(void* userdata, int64_t item);
 typedef void (*wxd_listctrl_free_string_callback)(char* text);
 typedef void (*wxd_listctrl_free_userdata_callback)(void* userdata);
 
@@ -99,6 +100,18 @@ wxd_ListCtrl_SetVirtualTextCallback(wxd_ListCtrl_t* self, void* userdata,
                                     wxd_listctrl_free_userdata_callback free_userdata);
 WXD_EXPORTED void
 wxd_ListCtrl_ClearVirtualTextCallback(wxd_ListCtrl_t* self);
+
+// Virtual item images (first report column). The control owns accepted userdata.
+WXD_EXPORTED bool
+wxd_ListCtrl_SetVirtualImageCallback(wxd_ListCtrl_t* self, void* userdata,
+                                     wxd_listctrl_virtual_image_callback callback,
+                                     wxd_listctrl_free_userdata_callback free_userdata);
+WXD_EXPORTED void
+wxd_ListCtrl_ClearVirtualImageCallback(wxd_ListCtrl_t* self);
+WXD_EXPORTED int32_t
+wxd_ListCtrl_GetItemImage(wxd_ListCtrl_t* self, int64_t item);
+WXD_EXPORTED int64_t
+wxd_ListCtrl_GetTopItem(wxd_ListCtrl_t* self);
 
 // Sorting
 WXD_EXPORTED bool
