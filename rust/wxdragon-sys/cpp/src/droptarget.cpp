@@ -4,6 +4,48 @@
 #include <wx/dnd.h>
 #include <wx/tokenzr.h>
 
+namespace {
+
+// wxd_DragResult has a stable C ABI whose ordering differs from wxDragResult.
+constexpr wxd_DragResult ToWxdDragResult(wxDragResult result)
+{
+    switch (result) {
+    case wxDragNone: return WXD_DRAG_NONE;
+    case wxDragCopy: return WXD_DRAG_COPY;
+    case wxDragMove: return WXD_DRAG_MOVE;
+    case wxDragLink: return WXD_DRAG_LINK;
+    case wxDragCancel: return WXD_DRAG_CANCEL;
+    default: return WXD_DRAG_ERROR;
+    }
+}
+
+constexpr wxDragResult ToWxDragResult(wxd_DragResult result)
+{
+    switch (result) {
+    case WXD_DRAG_NONE: return wxDragNone;
+    case WXD_DRAG_COPY: return wxDragCopy;
+    case WXD_DRAG_MOVE: return wxDragMove;
+    case WXD_DRAG_LINK: return wxDragLink;
+    case WXD_DRAG_CANCEL: return wxDragCancel;
+    default: return wxDragError;
+    }
+}
+
+static_assert(ToWxdDragResult(wxDragNone) == WXD_DRAG_NONE, "native None conversion");
+static_assert(ToWxDragResult(WXD_DRAG_NONE) == wxDragNone, "C ABI None conversion");
+static_assert(ToWxdDragResult(wxDragCopy) == WXD_DRAG_COPY, "native Copy conversion");
+static_assert(ToWxDragResult(WXD_DRAG_COPY) == wxDragCopy, "C ABI Copy conversion");
+static_assert(ToWxdDragResult(wxDragMove) == WXD_DRAG_MOVE, "native Move conversion");
+static_assert(ToWxDragResult(WXD_DRAG_MOVE) == wxDragMove, "C ABI Move conversion");
+static_assert(ToWxdDragResult(wxDragLink) == WXD_DRAG_LINK, "native Link conversion");
+static_assert(ToWxDragResult(WXD_DRAG_LINK) == wxDragLink, "C ABI Link conversion");
+static_assert(ToWxdDragResult(wxDragCancel) == WXD_DRAG_CANCEL, "native Cancel conversion");
+static_assert(ToWxDragResult(WXD_DRAG_CANCEL) == wxDragCancel, "C ABI Cancel conversion");
+static_assert(ToWxdDragResult(wxDragError) == WXD_DRAG_ERROR, "native Error conversion");
+static_assert(ToWxDragResult(WXD_DRAG_ERROR) == wxDragError, "C ABI Error conversion");
+
+} // namespace
+
 // Full-featured text drop target implementation
 class WxdTextDropTargetFull : public wxTextDropTarget {
 public:
@@ -32,8 +74,8 @@ public:
     {
         if (m_onEnter) {
             wxd_DragResult result =
-                m_onEnter(x, y, static_cast<wxd_DragResult>(defResult), m_userData);
-            return static_cast<wxDragResult>(result);
+                m_onEnter(x, y, ToWxdDragResult(defResult), m_userData);
+            return ToWxDragResult(result);
         }
         return wxTextDropTarget::OnEnter(x, y, defResult);
     }
@@ -43,8 +85,8 @@ public:
     {
         if (m_onDragOver) {
             wxd_DragResult result =
-                m_onDragOver(x, y, static_cast<wxd_DragResult>(defResult), m_userData);
-            return static_cast<wxDragResult>(result);
+                m_onDragOver(x, y, ToWxdDragResult(defResult), m_userData);
+            return ToWxDragResult(result);
         }
         return wxTextDropTarget::OnDragOver(x, y, defResult);
     }
@@ -78,8 +120,8 @@ public:
         // If the base implementation succeeded and we have custom handler
         if (baseResult != wxDragNone && m_onData) {
             wxd_DragResult result =
-                m_onData(x, y, static_cast<wxd_DragResult>(defResult), m_userData);
-            return static_cast<wxDragResult>(result);
+                m_onData(x, y, ToWxdDragResult(defResult), m_userData);
+            return ToWxDragResult(result);
         }
 
         return baseResult;
@@ -134,8 +176,8 @@ public:
     {
         if (m_onEnter) {
             wxd_DragResult result =
-                m_onEnter(x, y, static_cast<wxd_DragResult>(defResult), m_userData);
-            return static_cast<wxDragResult>(result);
+                m_onEnter(x, y, ToWxdDragResult(defResult), m_userData);
+            return ToWxDragResult(result);
         }
         return wxFileDropTarget::OnEnter(x, y, defResult);
     }
@@ -145,8 +187,8 @@ public:
     {
         if (m_onDragOver) {
             wxd_DragResult result =
-                m_onDragOver(x, y, static_cast<wxd_DragResult>(defResult), m_userData);
-            return static_cast<wxDragResult>(result);
+                m_onDragOver(x, y, ToWxdDragResult(defResult), m_userData);
+            return ToWxDragResult(result);
         }
         return wxFileDropTarget::OnDragOver(x, y, defResult);
     }
@@ -180,8 +222,8 @@ public:
         // If the base implementation succeeded and we have custom handler
         if (baseResult != wxDragNone && m_onData) {
             wxd_DragResult result =
-                m_onData(x, y, static_cast<wxd_DragResult>(defResult), m_userData);
-            return static_cast<wxDragResult>(result);
+                m_onData(x, y, ToWxdDragResult(defResult), m_userData);
+            return ToWxDragResult(result);
         }
 
         return baseResult;
