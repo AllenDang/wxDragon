@@ -20,6 +20,7 @@ public:
     ~WxdListCtrl() override
     {
         ClearVirtualTextCallback();
+        ClearVirtualImageCallback();
     }
 
     void SetVirtualTextCallback(void* userdata, wxd_listctrl_virtual_text_callback callback,
@@ -35,22 +36,51 @@ public:
 
     void ClearVirtualTextCallback()
     {
-        if (m_userdata && m_freeUserdata) {
-            m_freeUserdata(m_userdata);
-        }
+        void* userdata = m_userdata;
+        auto freeUserdata = m_freeUserdata;
         m_userdata = nullptr;
         m_textCallback = nullptr;
         m_freeString = nullptr;
         m_freeUserdata = nullptr;
+        if (userdata && freeUserdata) freeUserdata(userdata);
+    }
+
+    void SetVirtualImageCallback(void* userdata, wxd_listctrl_virtual_image_callback callback,
+                                 wxd_listctrl_free_userdata_callback freeUserdata)
+    {
+        ClearVirtualImageCallback();
+        m_imageUserdata = userdata;
+        m_imageCallback = callback;
+        m_freeImageUserdata = freeUserdata;
+    }
+
+    void ClearVirtualImageCallback()
+    {
+        void* userdata = m_imageUserdata;
+        auto freeUserdata = m_freeImageUserdata;
+        m_imageUserdata = nullptr;
+        m_imageCallback = nullptr;
+        m_freeImageUserdata = nullptr;
+        if (userdata && freeUserdata) freeUserdata(userdata);
     }
 
 protected:
+    int OnGetItemImage(long item) const override
+    {
+        // wxListCtrl's default OnGetItemColumnImage delegates column zero here.
+        // Returning -1 is also safe after the callback is cleared with images attached.
+        return m_imageCallback ? m_imageCallback(m_imageUserdata, static_cast<int64_t>(item)) : -1;
+    }
+
     wxString OnGetItemText(long item, long column) const override
     {
         if (!m_textCallback) {
-            return wxListCtrl::OnGetItemText(item, column);
+            return wxString();
         }
 
+        // The callback can replace or clear its registration while it runs.
+        // The returned allocation still belongs to the original string releaser.
+        auto freeString = m_freeString;
         char* text = m_textCallback(m_userdata, static_cast<int64_t>(item),
                                     static_cast<int32_t>(column));
         if (!text) {
@@ -58,13 +88,16 @@ protected:
         }
 
         wxString result = wxString::FromUTF8(text);
-        if (m_freeString) {
-            m_freeString(text);
+        if (freeString) {
+            freeString(text);
         }
         return result;
     }
 
 private:
+    void* m_imageUserdata = nullptr;
+    wxd_listctrl_virtual_image_callback m_imageCallback = nullptr;
+    wxd_listctrl_free_userdata_callback m_freeImageUserdata = nullptr;
     void* m_userdata;
     wxd_listctrl_virtual_text_callback m_textCallback;
     wxd_listctrl_free_string_callback m_freeString;
@@ -80,6 +113,41 @@ wxd_as_custom_list_ctrl(wxd_ListCtrl_t* self)
 }
 
 extern "C" {
+
+WXD_EXPORTED bool
+wxd_ListCtrl_SetVirtualImageCallback(wxd_ListCtrl_t* self, void* userdata,
+                                     wxd_listctrl_virtual_image_callback callback,
+                                     wxd_listctrl_free_userdata_callback freeUserdata)
+{
+    auto* listCtrl = wxd_as_custom_list_ctrl(self);
+    if (!listCtrl || !listCtrl->IsVirtual() || !userdata || !callback) return false;
+    listCtrl->SetVirtualImageCallback(userdata, callback, freeUserdata);
+    return true;
+}
+
+WXD_EXPORTED void
+wxd_ListCtrl_ClearVirtualImageCallback(wxd_ListCtrl_t* self)
+{
+    if (auto* listCtrl = wxd_as_custom_list_ctrl(self)) listCtrl->ClearVirtualImageCallback();
+}
+
+WXD_EXPORTED int32_t
+wxd_ListCtrl_GetItemImage(wxd_ListCtrl_t* self, int64_t item)
+{
+    auto* listCtrl = reinterpret_cast<wxListCtrl*>(self);
+    if (!listCtrl || item < 0 || item >= listCtrl->GetItemCount()) return -1;
+    wxListItem info;
+    info.SetId(static_cast<long>(item));
+    info.SetMask(wxLIST_MASK_IMAGE);
+    return listCtrl->GetItem(info) ? info.GetImage() : -1;
+}
+
+WXD_EXPORTED int64_t
+wxd_ListCtrl_GetTopItem(wxd_ListCtrl_t* self)
+{
+    auto* listCtrl = reinterpret_cast<wxListCtrl*>(self);
+    return listCtrl && listCtrl->GetItemCount() ? listCtrl->GetTopItem() : -1;
+}
 
 // --- ListCtrl Functions ---
 

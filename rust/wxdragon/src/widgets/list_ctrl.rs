@@ -3,6 +3,7 @@
 use crate::event::{Event, EventType, WxEvtHandler};
 use crate::geometry::{Point, Size};
 use crate::id::Id;
+use crate::utils::FfiCallbackData;
 use crate::widgets::imagelist::ImageList;
 use crate::widgets::item_data::{HasItemData, get_item_data, remove_item_data, store_item_data};
 use crate::window::{WindowHandle, WxWidget};
@@ -12,9 +13,12 @@ use crate::window::Window;
 use std::any::Any;
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int, c_longlong, c_void};
-use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
 use wxdragon_sys as ffi;
+
+struct ListCtrlVirtualImageCallback {
+    callback: Box<dyn Fn(i64) -> i32>,
+}
 
 struct ListCtrlVirtualTextCallback {
     callback: Box<dyn Fn(i64, i32) -> String>,
@@ -807,7 +811,9 @@ impl ListCtrl {
     ///
     /// The list control must be created with `ListCtrlStyle::Virtual`. The callback is called
     /// from wxWidgets whenever visible rows need text. Calling this method replaces any previous
-    /// virtual text callback for this control.
+    /// virtual text callback for this control. The control owns the closure, releasing it
+    /// on replacement, clear, or destruction. In-flight callbacks remain alive if they
+    /// clear or replace themselves. Panics return empty text without crossing the FFI boundary.
     ///
     /// Returns `false` if the list control has been destroyed or was not created by wxDragon.
     pub fn set_virtual_text_callback<F>(&self, callback: F) -> bool
@@ -819,14 +825,13 @@ impl ListCtrl {
             return false;
         }
 
-        let callback_data = Box::new(ListCtrlVirtualTextCallback {
+        let raw_callback_data = FfiCallbackData::into_raw(ListCtrlVirtualTextCallback {
             callback: Box::new(callback),
         });
-        let raw_callback_data = Box::into_raw(callback_data);
         let result = unsafe {
             ffi::wxd_ListCtrl_SetVirtualTextCallback(
                 ptr,
-                raw_callback_data as *mut c_void,
+                raw_callback_data,
                 Some(listctrl_virtual_text_callback),
                 Some(listctrl_free_virtual_text),
                 Some(listctrl_drop_virtual_text_callback),
@@ -835,7 +840,7 @@ impl ListCtrl {
 
         if !result {
             unsafe {
-                drop(Box::from_raw(raw_callback_data));
+                FfiCallbackData::<ListCtrlVirtualTextCallback>::release(raw_callback_data);
             }
         }
 
@@ -849,6 +854,79 @@ impl ListCtrl {
             return;
         }
         unsafe { ffi::wxd_ListCtrl_ClearVirtualTextCallback(ptr) }
+    }
+
+    /// Sets a cached image-index provider for a virtual list's first column.
+    /// Return -1 for no image. Called on the GUI thread; avoid I/O or blocking.
+    /// The control owns the closure, releasing it on replacement, clear or destruction.
+    /// Panics are contained at the FFI boundary and return -1. An in-flight callback
+    /// remains alive if it replaces or clears itself. Returns false for destroyed
+    /// controls, non-virtual lists, or controls not created by wxDragon.
+    pub fn set_virtual_image_callback<F>(&self, callback: F) -> bool
+    where
+        F: Fn(i64) -> i32 + 'static,
+    {
+        let ptr = self.listctrl_ptr();
+        if ptr.is_null() {
+            return false;
+        }
+        let data = FfiCallbackData::into_raw(ListCtrlVirtualImageCallback {
+            callback: Box::new(callback),
+        });
+        let accepted = unsafe {
+            ffi::wxd_ListCtrl_SetVirtualImageCallback(
+                ptr,
+                data,
+                Some(listctrl_virtual_image_callback),
+                Some(listctrl_drop_virtual_image_callback),
+            )
+        };
+        if !accepted {
+            unsafe {
+                FfiCallbackData::<ListCtrlVirtualImageCallback>::release(data);
+            }
+        }
+        accepted
+    }
+
+    /// Releases the image provider. Subsequent requests return -1 (no image).
+    pub fn clear_virtual_image_callback(&self) {
+        let ptr = self.listctrl_ptr();
+        if !ptr.is_null() {
+            unsafe {
+                ffi::wxd_ListCtrl_ClearVirtualImageCallback(ptr);
+            }
+        }
+    }
+
+    /// Gets the image index in the first column, or -1 for no image/invalid item.
+    /// For virtual lists this invokes the image callback.
+    pub fn get_item_image(&self, item: i64) -> i32 {
+        let ptr = self.listctrl_ptr();
+        if ptr.is_null() {
+            return -1;
+        }
+        unsafe { ffi::wxd_ListCtrl_GetItemImage(ptr, item) }
+    }
+
+    /// Returns the first visible row, or -1 when empty or destroyed.
+    pub fn get_top_item(&self) -> i64 {
+        let ptr = self.listctrl_ptr();
+        if ptr.is_null() {
+            return -1;
+        }
+        unsafe { ffi::wxd_ListCtrl_GetTopItem(ptr) }
+    }
+
+    /// Shows the sort direction in a report header; pass -1 to clear it.
+    /// Sorting the underlying virtual data remains the application's responsibility.
+    pub fn show_sort_indicator(&self, column: i32, ascending: bool) {
+        let ptr = self.listctrl_ptr();
+        if !ptr.is_null() {
+            unsafe {
+                ffi::wxd_ListCtrl_ShowSortIndicator(ptr, column, ascending);
+            }
+        }
     }
 
     // --- ImageList Methods ---
@@ -1075,16 +1153,14 @@ impl ListCtrl {
 }
 
 unsafe extern "C" fn listctrl_virtual_text_callback(userdata: *mut c_void, item: i64, col: i32) -> *mut c_char {
-    if userdata.is_null() {
-        return std::ptr::null_mut();
-    }
-
-    let callback_data = unsafe { &*(userdata as *const ListCtrlVirtualTextCallback) };
-    let result = panic::catch_unwind(AssertUnwindSafe(|| (callback_data.callback)(item, col)));
-    match result {
-        Ok(text) => string_to_c_ptr(text),
-        Err(_) => string_to_c_ptr(String::new()),
-    }
+    crate::utils::guard_ffi_callback("listctrl_virtual_text_callback", std::ptr::null_mut(), || {
+        if userdata.is_null() {
+            return std::ptr::null_mut();
+        }
+        // Keep the closure alive if it changes its own registration during dispatch.
+        let data = unsafe { FfiCallbackData::<ListCtrlVirtualTextCallback>::retain(userdata) };
+        string_to_c_ptr((data.callback)(item, col))
+    })
 }
 
 unsafe extern "C" fn listctrl_free_virtual_text(text: *mut c_char) {
@@ -1101,7 +1177,28 @@ unsafe extern "C" fn listctrl_drop_virtual_text_callback(userdata: *mut c_void) 
     crate::utils::guard_ffi_callback("listctrl_drop_virtual_text_callback", (), || {
         if !userdata.is_null() {
             unsafe {
-                let _ = Box::from_raw(userdata as *mut ListCtrlVirtualTextCallback);
+                FfiCallbackData::<ListCtrlVirtualTextCallback>::release(userdata);
+            }
+        }
+    })
+}
+
+unsafe extern "C" fn listctrl_virtual_image_callback(userdata: *mut c_void, item: i64) -> i32 {
+    crate::utils::guard_ffi_callback("listctrl_virtual_image_callback", -1, || {
+        if userdata.is_null() {
+            return -1;
+        }
+        // Keep the closure alive if it changes its own registration during dispatch.
+        let data = unsafe { FfiCallbackData::<ListCtrlVirtualImageCallback>::retain(userdata) };
+        (data.callback)(item)
+    })
+}
+
+unsafe extern "C" fn listctrl_drop_virtual_image_callback(userdata: *mut c_void) {
+    crate::utils::guard_ffi_callback("listctrl_drop_virtual_image_callback", (), || {
+        if !userdata.is_null() {
+            unsafe {
+                FfiCallbackData::<ListCtrlVirtualImageCallback>::release(userdata);
             }
         }
     })
