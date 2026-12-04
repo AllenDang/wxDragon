@@ -1,4 +1,4 @@
-# Native regressions
+# Native accessibility regressions
 
 These tests query the actual native accessibility name (MSAA on Windows, Cocoa on
 macOS), check property/name setter ordering and custom accessible preservation,
@@ -66,7 +66,9 @@ shim, and that a panic in it answers `false`.
 
 ## Drag-and-drop result conversion
 
-The native drop targets must translate between two differently ordered enums:
+Text and file drop targets convert results by named cases in `OnEnter`,
+`OnDragOver`, and `OnData`, preserving the public C ABI. Direct casts were
+incorrect because the enums have different numeric values:
 
 | Result | wxWidgets `wxDragResult` | C ABI `wxd_DragResult` |
 | --- | ---: | ---: |
@@ -77,32 +79,12 @@ The native drop targets must translate between two differently ordered enums:
 | Link | 4 | 3 |
 | Cancel | 5 | 4 |
 
-Direct casts in the text/file targets' `OnEnter`, `OnDragOver`, and `OnData`
-changed their meaning in both directions. For example, a native Copy proposal
-reached the callback as Move, and returning Copy became native None: the cursor
-could reach a file target, but it rejected the drop before receiving data.
-Returning Move could report native Copy, giving the source the wrong completion
-semantics. Keep the public C ABI values unchanged and convert by named cases.
-The DropSource completion path already uses an explicit switch.
+For example, returning C ABI Copy previously became native None and rejected
+the drop. The native regression checks both conversion directions and payload
+rejection for text and file targets without moving the pointer, accessing the
+clipboard, or modifying files.
 
-`drop_target_results` exercises the actual production target classes through
-native virtual calls. It tests all 36 independent input/output pairs for both
-OnEnter and OnDragOver, and all 18 accepted-input/output pairs for OnData, for
-both text and files (180 cases). It also checks payload dispatch, coordinates,
-failed data retrieval, and rejected payloads (four rejection cases). Separate
-incoming and outgoing expectations prevent a pair of wrong casts from hiding
-behind a successful roundtrip. Compile-time assertions cover all twelve helper
-mappings, including Error and Cancel.
-
-The fixture includes the production implementation to subclass its private
-classes, replacing only the platform `GetData()` fetch with deterministic data.
-It does not add public test hooks or test a duplicated implementation. wxWidgets'
-base OnData and the actual payload/result callbacks still execute. The test uses
-exceptions for checks because the wrapper CMake build defines NDEBUG. It needs
-GUI initialization but does not move the pointer, access the clipboard, or
-modify files; run it on the OS main thread, including Cocoa.
-
-After configuring `WXD_BUILD_TESTS=ON` as above:
+After configuring `WXD_BUILD_TESTS=ON` as described above:
 
 ```sh
 cmake --build target/debug/wxdragon_sys_cmake_build/build --target drop_target_results_test --config Debug
@@ -110,15 +92,11 @@ ctest --test-dir target/debug/wxdragon_sys_cmake_build/build -C Debug -R '^drop_
 cargo test -p wxdragon --lib dnd::
 ```
 
-On headless Linux, prefix CTest with `xvfb-run -a env GDK_BACKEND=x11`.
-The Rust trampoline/re-entry tests complement this test, but cannot catch a
-native enum mismatch by themselves: their inputs already use the C ABI enum.
-This deterministic test does not validate OS drag negotiation; also check real
-text/file drops, source completion results, rejection, and Escape cancellation
-on each supported desktop. wxGTK's default drag icons need `wx-xpm` when testing
-real drags with a minimal feature set; that feature is not needed by this fixture.
+On Windows, run CMake from an x64 Visual Studio developer environment. With
+Ninja, the build type comes from `CMAKE_BUILD_TYPE`; `--config Debug` does not
+change it. On headless Linux, prefix CTest with
+`xvfb-run -a env GDK_BACKEND=x11`.
 
-Validation on Linux/GTK 3 with wxWidgets 3.3.4: the native CTest and all 14 Rust
-DnD tests passed. As a negative control, the same native fixture compiled against
-the pre-fix implementation failed with `text OnEnter input=None output=None:
-wrong incoming result`. Windows/MSVC and Cocoa execution remain unverified.
+Also test real text/file drops, source Copy/Move completion results, rejection,
+and Escape cancellation on each supported desktop. wxGTK's default drag icons
+require `wx-xpm` when testing real drags with a minimal feature set.
