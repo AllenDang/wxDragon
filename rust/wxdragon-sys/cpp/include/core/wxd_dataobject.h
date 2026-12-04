@@ -38,6 +38,9 @@ wxd_FileDataObject_GetFile(wxd_FileDataObject_t* data_object, int index, char* b
 WXD_EXPORTED wxd_BitmapDataObject_t*
 wxd_BitmapDataObject_Create(const wxd_Bitmap_t* bitmap);
 
+WXD_EXPORTED void
+wxd_BitmapDataObject_Destroy(wxd_BitmapDataObject_t* data_object);
+
 WXD_EXPORTED wxd_Bitmap_t*
 wxd_BitmapDataObject_GetBitmap(wxd_BitmapDataObject_t* data_object);
 

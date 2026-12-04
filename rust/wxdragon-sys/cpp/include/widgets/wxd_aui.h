@@ -225,10 +225,8 @@ WXD_EXPORTED wxd_AuiToolBar_t*
 wxd_AuiToolBar_Create(wxd_Window_t* parent, int id, wxd_Point pos, wxd_Size size, int64_t style);
 
 WXD_EXPORTED void
-wxd_AuiToolBar_AddTool(
-    wxd_AuiToolBar_t* self, int tool_id, const char* label,
-    /*wxd_Bitmap_t* bitmap, wxd_Bitmap_t* disabled_bitmap,*/ const char* short_help_string,
-    WXDItemKindCEnum kind);
+wxd_AuiToolBar_AddTool(wxd_AuiToolBar_t* self, int tool_id, const char* label,
+                       const char* short_help_string, WXDItemKindCEnum kind);
 
 WXD_EXPORTED void
 wxd_AuiToolBar_AddLabel(wxd_AuiToolBar_t* self, int tool_id, const char* label, int width);
@@ -247,6 +245,13 @@ wxd_AuiToolBar_AddStretchSpacer(wxd_AuiToolBar_t* self, int proportion);
 
 WXD_EXPORTED void
 wxd_AuiToolBar_Realize(wxd_AuiToolBar_t* self);
+
+WXD_EXPORTED void
+wxd_AuiToolBar_SetToolBitmap(wxd_AuiToolBar_t* self, int tool_id, const wxd_Bitmap_t* bitmap);
+
+WXD_EXPORTED void
+wxd_AuiToolBar_SetToolDisabledBitmap(wxd_AuiToolBar_t* self, int tool_id,
+                                     const wxd_Bitmap_t* bitmap);
 
 WXD_EXPORTED void
 wxd_AuiToolBar_SetToolBitmapSize(wxd_AuiToolBar_t* self, wxd_Size size);

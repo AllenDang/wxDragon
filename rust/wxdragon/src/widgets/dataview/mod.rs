@@ -44,7 +44,9 @@ pub mod variant;
 pub use column::DataViewColumn;
 pub use ctrl::{DataViewCtrl, DataViewCtrlBuilder, DataViewStyle};
 pub use enums::{DataViewAlign, DataViewCellMode, DataViewColumnFlags, DataViewColumnFlags as DataViewColumnFlag};
-pub use events::{DataViewEvent, DataViewEventHandler, DataViewEventType, DataViewTreeEventHandler};
+pub use events::{
+    DataViewDragData, DataViewDragDropEvent, DataViewEvent, DataViewEventHandler, DataViewEventType, DataViewTreeEventHandler,
+};
 pub use item::DataViewItem;
 pub use list_ctrl::{DataViewListCtrl, DataViewListCtrlBuilder};
 pub use model::{

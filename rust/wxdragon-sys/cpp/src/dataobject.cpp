@@ -108,6 +108,10 @@ wxd_BitmapDataObject_Create(const wxd_Bitmap_t* bitmap)
     return reinterpret_cast<wxd_BitmapDataObject_t*>(data_object);
 }
 
+WXD_EXPORTED void
+wxd_BitmapDataObject_Destroy(wxd_BitmapDataObject_t* data_object)
+{ delete reinterpret_cast<wxBitmapDataObject*>(data_object); }
+
 wxd_Bitmap_t*
 wxd_BitmapDataObject_GetBitmap(wxd_BitmapDataObject_t* data_object)
 {

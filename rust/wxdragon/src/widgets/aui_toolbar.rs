@@ -133,6 +133,7 @@ impl AuiToolBar {
     }
 
     /// Adds a tool to the toolbar.
+    /// Use [`Self::set_tool_bitmap`] to add an icon to the tool.
     /// No-op if the toolbar has been destroyed.
     pub fn add_tool(&self, tool_id: i32, label: &str, short_help_string: &str, kind: ItemKind) {
         let ptr = self.toolbar_ptr();
@@ -146,7 +147,6 @@ impl AuiToolBar {
                 ptr,
                 tool_id as c_int,
                 c_label.as_ptr(),
-                // Bitmaps are currently omitted in C API
                 c_short_help.as_ptr(),
                 kind as ffi::WXDItemKindCEnum,
             );
@@ -213,6 +213,23 @@ impl AuiToolBar {
             return;
         }
         unsafe { ffi::wxd_AuiToolBar_Realize(ptr) };
+    }
+
+    /// Sets the bitmap for an existing tool. The toolbar retains the bitmap.
+    ///
+    /// Pass [`Bitmap::null_bitmap()`] to remove it. Call [`Self::realize`] after
+    /// changing the bitmap size so the toolbar can recalculate its layout.
+    /// Does nothing if the toolbar has been destroyed or the ID is unknown.
+    pub fn set_tool_bitmap(&self, tool_id: i32, bitmap: &Bitmap) {
+        unsafe { ffi::wxd_AuiToolBar_SetToolBitmap(self.toolbar_ptr(), tool_id, bitmap.as_const_ptr()) };
+    }
+
+    /// Sets the bitmap used when an existing tool is disabled.
+    ///
+    /// Pass [`Bitmap::null_bitmap()`] to restore the default grayed-out bitmap.
+    /// Does nothing if the toolbar has been destroyed or the ID is unknown.
+    pub fn set_tool_disabled_bitmap(&self, tool_id: i32, bitmap: &Bitmap) {
+        unsafe { ffi::wxd_AuiToolBar_SetToolDisabledBitmap(self.toolbar_ptr(), tool_id, bitmap.as_const_ptr()) };
     }
 
     /// Sets the size of tool bitmaps.

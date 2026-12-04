@@ -9,6 +9,7 @@
 #include <wx/datetime.h> // For wxDateTime
 #include <wx/variant.h>
 #include <cstring>
+#include <memory>
 #include "../include/events/wxd_event_type_registry.h"
 
 namespace
@@ -47,12 +48,43 @@ DataViewEventTypeMapper(WXDEventTypeCEnum c_enum_val)
         return wxEVT_DATAVIEW_COLUMN_REORDERED;
     case WXD_EVENT_TYPE_DATAVIEW_ITEM_CONTEXT_MENU:
         return wxEVT_DATAVIEW_ITEM_CONTEXT_MENU;
+    case WXD_EVENT_TYPE_DATAVIEW_ITEM_BEGIN_DRAG:
+        return wxEVT_DATAVIEW_ITEM_BEGIN_DRAG;
+    case WXD_EVENT_TYPE_DATAVIEW_ITEM_DROP_POSSIBLE:
+        return wxEVT_DATAVIEW_ITEM_DROP_POSSIBLE;
+    case WXD_EVENT_TYPE_DATAVIEW_ITEM_DROP:
+        return wxEVT_DATAVIEW_ITEM_DROP;
     default:
         return wxEVT_NULL;
     }
 }
 
 const WxdEventTypeMapperRegistrar gs_dataviewEventTypes(DataViewEventTypeMapper);
+
+#if wxUSE_DRAG_AND_DROP
+wxDataFormat
+ToDataViewFormat(int format, const char* customFormat)
+{
+    if (customFormat && *customFormat)
+        return wxDataFormat(wxString::FromUTF8(customFormat));
+    // DataFormat::FILENAME uses the same legacy ID as the clipboard C API.
+    if (!customFormat && format == 4)
+        return wxDataFormat(wxDF_FILENAME);
+    if (customFormat || format <= wxDF_INVALID || format >= wxDF_MAX || format == wxDF_PRIVATE)
+        return wxFormatInvalid;
+    return wxDataFormat(static_cast<wxDataFormatId>(format));
+}
+
+const wxDataViewEvent*
+AsDropEvent(const wxd_Event_t* event)
+{
+    const auto* e = dynamic_cast<const wxDataViewEvent*>(reinterpret_cast<const wxEvent*>(event));
+    if (e && (e->GetEventType() == wxEVT_DATAVIEW_ITEM_DROP ||
+              e->GetEventType() == wxEVT_DATAVIEW_ITEM_DROP_POSSIBLE))
+        return e;
+    return nullptr;
+}
+#endif
 
 } // anonymous namespace
 
@@ -151,6 +183,180 @@ wxd_DataViewListCtrl_Create(wxd_Window_t* parent, int64_t id, const wxd_Point* p
     wxDataViewListCtrl* ctrl = new wxDataViewListCtrl(p, id, wxPos, wxSizeObj, style);
     WXD_LOG_TRACEF("wxDataViewListCtrl created with pointer %p", ctrl);
     return reinterpret_cast<wxd_Window_t*>(ctrl);
+}
+
+WXD_EXPORTED bool
+wxd_DataViewCtrl_EnableDragSource(wxd_Window_t* self, int format, const char* custom_format)
+{
+#if wxUSE_DRAG_AND_DROP
+    auto* ctrl = reinterpret_cast<wxDataViewCtrl*>(self);
+    if (!ctrl || !ctrl->GetModel())
+        return false;
+    const auto dataFormat = ToDataViewFormat(format, custom_format);
+    return dataFormat != wxDF_INVALID && ctrl->EnableDragSource(dataFormat);
+#else
+    return false;
+#endif
+}
+
+WXD_EXPORTED bool
+wxd_DataViewCtrl_EnableDropTarget(wxd_Window_t* self, int format, const char* custom_format)
+{
+#if wxUSE_DRAG_AND_DROP
+    auto* ctrl = reinterpret_cast<wxDataViewCtrl*>(self);
+    if (!ctrl || !ctrl->GetModel())
+        return false;
+    const auto dataFormat = ToDataViewFormat(format, custom_format);
+    if (dataFormat == wxDF_INVALID && (format != wxDF_INVALID || custom_format))
+        return false;
+    return ctrl->EnableDropTarget(dataFormat);
+#else
+    return false;
+#endif
+}
+
+WXD_EXPORTED bool
+wxd_DataViewEvent_SetDragDataObject(wxd_Event_t* event, wxd_DataObject_t* data)
+{
+#if wxUSE_DRAG_AND_DROP
+    auto* e = dynamic_cast<wxDataViewEvent*>(reinterpret_cast<wxEvent*>(event));
+    if (!data || !e || e->GetEventType() != wxEVT_DATAVIEW_ITEM_BEGIN_DRAG || !e->IsAllowed() ||
+        e->GetSkipped() || e->GetDataObject())
+        return false;
+
+    auto* object = reinterpret_cast<wxDataObject*>(data);
+#if defined(__WXOSX_COCOA__) && !defined(wxHAS_GENERIC_DATAVIEWCTRL)
+    // Cocoa writes to the pasteboard synchronously after dispatch but never
+    // deletes the object. Release it on the next turn of the event loop.
+    if (!wxTheApp)
+        return false;
+    wxTheApp->CallAfter([keepAlive = std::shared_ptr<wxDataObject>(object)] {});
+#endif
+    e->SetDataObject(object);
+    return true;
+#else
+    return false;
+#endif
+}
+
+WXD_EXPORTED bool
+wxd_DataViewEvent_SetCustomDragData(wxd_Event_t* event, const char* format, const uint8_t* data,
+                                    size_t size)
+{
+#if wxUSE_DRAG_AND_DROP
+    if (!format || !*format || !data || !size)
+        return false;
+    auto object = std::make_unique<wxCustomDataObject>(ToDataViewFormat(wxDF_PRIVATE, format));
+    if (!object->SetData(size, data) ||
+        !wxd_DataViewEvent_SetDragDataObject(event,
+                                             reinterpret_cast<wxd_DataObject_t*>(object.get())))
+        return false;
+    object.release();
+    return true;
+#else
+    return false;
+#endif
+}
+
+WXD_EXPORTED bool
+wxd_DataViewEvent_HasDropFormat(const wxd_Event_t* event, int format, const char* custom_format)
+{
+#if wxUSE_DRAG_AND_DROP
+    const auto* e = AsDropEvent(event);
+    const auto dataFormat = ToDataViewFormat(format, custom_format);
+    return e && dataFormat != wxDF_INVALID && e->GetDataFormat() == dataFormat;
+#else
+    return false;
+#endif
+}
+
+WXD_EXPORTED const uint8_t*
+wxd_DataViewEvent_GetDropData(const wxd_Event_t* event, size_t* size)
+{
+    if (size)
+        *size = 0;
+#if wxUSE_DRAG_AND_DROP
+    const auto* e = AsDropEvent(event);
+    if (e && e->GetEventType() == wxEVT_DATAVIEW_ITEM_DROP && e->GetDataBuffer()) {
+        if (size)
+            *size = e->GetDataSize();
+        return static_cast<const uint8_t*>(e->GetDataBuffer());
+    }
+#endif
+    return nullptr;
+}
+
+WXD_EXPORTED int
+wxd_DataViewEvent_GetProposedDropIndex(const wxd_Event_t* event)
+{
+#if wxUSE_DRAG_AND_DROP
+    if (const auto* e = AsDropEvent(event))
+        return e->GetProposedDropIndex();
+#endif
+    return wxNOT_FOUND;
+}
+
+WXD_EXPORTED void
+wxd_DataViewEvent_SetDragAllowMove(wxd_Event_t* event, bool allow_move)
+{
+#if wxUSE_DRAG_AND_DROP
+    auto* e = dynamic_cast<wxDataViewEvent*>(reinterpret_cast<wxEvent*>(event));
+    if (e && e->GetEventType() == wxEVT_DATAVIEW_ITEM_BEGIN_DRAG)
+        e->SetDragFlags(allow_move ? wxDrag_AllowMove : wxDrag_CopyOnly);
+#endif
+}
+
+WXD_EXPORTED wxd_DragResult
+wxd_DataViewEvent_GetDropEffect(const wxd_Event_t* event)
+{
+#if wxUSE_DRAG_AND_DROP
+    if (const auto* e = AsDropEvent(event)) {
+        switch (e->GetDropEffect()) {
+        case wxDragCopy:
+            return WXD_DRAG_COPY;
+        case wxDragMove:
+            return WXD_DRAG_MOVE;
+        case wxDragLink:
+            return WXD_DRAG_LINK;
+        case wxDragCancel:
+            return WXD_DRAG_CANCEL;
+        case wxDragError:
+            return WXD_DRAG_ERROR;
+        case wxDragNone:
+            break;
+        }
+    }
+#endif
+    return WXD_DRAG_NONE;
+}
+
+WXD_EXPORTED void
+wxd_DataViewEvent_SetDropEffect(wxd_Event_t* event, wxd_DragResult effect)
+{
+#if wxUSE_DRAG_AND_DROP
+    if (auto* e = const_cast<wxDataViewEvent*>(AsDropEvent(event))) {
+        switch (effect) {
+        case WXD_DRAG_COPY:
+            e->SetDropEffect(wxDragCopy);
+            break;
+        case WXD_DRAG_MOVE:
+            e->SetDropEffect(wxDragMove);
+            break;
+        case WXD_DRAG_LINK:
+            e->SetDropEffect(wxDragLink);
+            break;
+        case WXD_DRAG_CANCEL:
+            e->SetDropEffect(wxDragCancel);
+            break;
+        case WXD_DRAG_ERROR:
+            e->SetDropEffect(wxDragError);
+            break;
+        default:
+            e->SetDropEffect(wxDragNone);
+            break;
+        }
+    }
+#endif
 }
 
 // Column management

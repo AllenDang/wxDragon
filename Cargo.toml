@@ -56,10 +56,6 @@ version = "0.9.25"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/AllenDang/wxDragon"
-description = "Cross-platform GUI development with wxWidgets and Rust."
-keywords = ["gui", "wxwidgets", "ui", "cross-platform"]
-categories = ["gui", "external-ffi-bindings"]
-readme = "README.md"
 
 # Common dependencies for wxdragon and examples could go here if needed,
 # but for now, wxdragon itself will be a primary dependency for examples.

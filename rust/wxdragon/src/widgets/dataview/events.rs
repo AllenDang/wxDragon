@@ -4,6 +4,8 @@
 //! DataViewCtrl, DataViewListCtrl, and DataViewTreeCtrl.
 
 use super::item::DataViewItem;
+use crate::data_object::{BitmapDataObject, DataFormat, DataObjectBase, FileDataObject, TextDataObject};
+use crate::dnd::DragResult;
 use crate::event::{Event, EventToken, EventType, WxEvtHandler};
 use wxdragon_sys as ffi;
 
@@ -54,6 +56,12 @@ pub enum DataViewEventType {
     /// Use this instead of the generic `on_context_menu` from MenuEvents trait
     /// for better DataView-specific context information.
     ItemContextMenu,
+    /// Emitted before an item drag starts.
+    ItemBeginDrag,
+    /// Emitted to ask whether a drop is allowed.
+    ItemDropPossible,
+    /// Emitted when data is dropped.
+    ItemDrop,
 }
 
 /// Event data for a DataView event
@@ -209,6 +217,111 @@ impl DataViewEvent {
     }
 }
 
+/// The owned payload returned from a DataView begin-drag handler.
+pub enum DataViewDragData {
+    Text(TextDataObject),
+    Files(FileDataObject),
+    Bitmap(BitmapDataObject),
+    /// Application-defined bytes, for example a stable row ID. Use a custom
+    /// [`DataFormat`] and a non-empty payload.
+    Custom {
+        format: DataFormat,
+        bytes: Vec<u8>,
+    },
+}
+
+impl DataViewDragData {
+    fn attach(self, event: &Event) -> bool {
+        fn transfer(event: &Event, object: &mut DataObjectBase) -> bool {
+            if !object.owns_data() || !unsafe { ffi::wxd_DataViewEvent_SetDragDataObject(event.0, object.as_ptr()) } {
+                return false;
+            }
+            object.transfer_ownership();
+            true
+        }
+
+        match self {
+            Self::Text(mut object) => transfer(event, object.as_data_object_mut()),
+            Self::Files(mut object) => transfer(event, object.as_data_object_mut()),
+            Self::Bitmap(mut object) => transfer(event, object.as_data_object_mut()),
+            Self::Custom { format, bytes } => unsafe {
+                ffi::wxd_DataViewEvent_SetCustomDragData(event.0, format.custom_id_ptr(), bytes.as_ptr(), bytes.len())
+            },
+        }
+    }
+}
+
+/// DataView drag-and-drop event, valid only while its handler is running.
+#[derive(Debug)]
+pub struct DataViewDragDropEvent<'a>(&'a DataViewEvent);
+
+impl DataViewDragDropEvent<'_> {
+    /// Returns the dragged item or the drop target, if any. For an insertion
+    /// between items, this is the parent of the proposed insertion index.
+    pub fn get_item(&self) -> Option<DataViewItem> {
+        self.0.get_item()
+    }
+
+    /// Returns the model row, if the event identifies a row in a list model.
+    pub fn get_row(&self) -> Option<i64> {
+        self.0.get_row()
+    }
+
+    /// Returns the mouse position in control coordinates, when supplied by the platform.
+    pub fn get_position(&self) -> Option<crate::Point> {
+        self.0.get_position()
+    }
+
+    /// Rejects the drag or drop.
+    pub fn veto(&self) {
+        self.0.event.veto();
+    }
+
+    /// Tests the format offered by the source during drop and drop-possible events.
+    pub fn has_data_format(&self, format: &DataFormat) -> bool {
+        unsafe { ffi::wxd_DataViewEvent_HasDropFormat(self.0.event.0, format.get_format(), format.custom_id_ptr()) }
+    }
+
+    /// Copies the payload from an item-drop event. Standard formats use the native
+    /// wxWidgets encoding; custom formats provide the bytes supplied by the source.
+    /// No payload is available in a drop-possible handler.
+    pub fn get_data(&self) -> Option<Vec<u8>> {
+        let mut size = 0;
+        let data = unsafe { ffi::wxd_DataViewEvent_GetDropData(self.0.event.0, &mut size) };
+        if data.is_null() || size > isize::MAX as usize {
+            return None;
+        }
+        // The scoped event keeps the native buffer valid while it is copied.
+        Some(unsafe { std::slice::from_raw_parts(data, size) }.to_vec())
+    }
+
+    /// Returns the proposed index within the target parent, if available.
+    /// Native GTK does not provide this index in drop-possible events.
+    pub fn get_proposed_drop_index(&self) -> Option<usize> {
+        unsafe { ffi::wxd_DataViewEvent_GetProposedDropIndex(self.0.event.0) }
+            .try_into()
+            .ok()
+    }
+
+    /// Sets whether a drag can move rather than just copy. Only the generic
+    /// DataView implementation (e.g. on Windows) honors this on begin-drag events.
+    pub fn set_drag_allow_move(&self, allow_move: bool) {
+        unsafe { ffi::wxd_DataViewEvent_SetDragAllowMove(self.0.event.0, allow_move) };
+    }
+
+    /// Returns the drop effect reported by the platform, or [`DragResult::None`].
+    pub fn get_drop_effect(&self) -> DragResult {
+        unsafe { ffi::wxd_DataViewEvent_GetDropEffect(self.0.event.0) }.into()
+    }
+
+    /// Sets the drop effect on platforms that honor it. Native macOS may require
+    /// explicitly setting an effect in both drop handlers for drops between items.
+    /// Use [`Self::veto`] to reject a drop on all platforms.
+    pub fn set_drop_effect(&self, effect: DragResult) {
+        unsafe { ffi::wxd_DataViewEvent_SetDropEffect(self.0.event.0, effect.into()) };
+    }
+}
+
 /// Trait for DataView event handling
 pub trait DataViewEventHandler: WxEvtHandler {
     /// Bind an event handler for DataView events.
@@ -233,6 +346,9 @@ pub trait DataViewEventHandler: WxEvtHandler {
             DataViewEventType::ColumnSorted => EventType::DATAVIEW_COLUMN_SORTED,
             DataViewEventType::ColumnReordered => EventType::DATAVIEW_COLUMN_REORDERED,
             DataViewEventType::ItemContextMenu => EventType::DATAVIEW_ITEM_CONTEXT_MENU,
+            DataViewEventType::ItemBeginDrag => EventType::DATAVIEW_ITEM_BEGIN_DRAG,
+            DataViewEventType::ItemDropPossible => EventType::DATAVIEW_ITEM_DROP_POSSIBLE,
+            DataViewEventType::ItemDrop => EventType::DATAVIEW_ITEM_DROP,
         };
 
         // Create wrapper with special handling for editing cancelled events
@@ -368,6 +484,73 @@ pub trait DataViewEventHandler: WxEvtHandler {
         F: FnMut(DataViewEvent) + 'static,
     {
         self.bind_dataview_event(DataViewEventType::ItemContextMenu, callback)
+    }
+
+    /// Binds a begin-drag handler. Return the drag payload, or `None` to cancel.
+    ///
+    /// ```no_run
+    /// use wxdragon::prelude::*;
+    /// # fn configure(view: &DataViewCtrl) {
+    /// // After associating the model and adding columns:
+    /// let format = DataFormat::custom("com.example.row").unwrap();
+    /// view.enable_drag_source(&format);
+    /// view.enable_drop_target(&format);
+    /// let source_format = format.clone();
+    /// view.on_item_begin_drag(move |event| {
+    ///     let row = event.get_row()?;
+    ///     Some(DataViewDragData::Custom {
+    ///         format: source_format.clone(),
+    ///         bytes: row.to_le_bytes().to_vec(),
+    ///     })
+    /// });
+    /// view.on_item_drop_possible(|event| event.set_drop_effect(DragResult::Copy));
+    /// view.on_item_drop(move |event| {
+    ///     if let Some(bytes) = event.get_data().filter(|_| event.has_data_format(&format)) {
+    ///         event.set_drop_effect(DragResult::Copy);
+    ///         println!("Dropped {:?} at {:?}", bytes, event.get_proposed_drop_index());
+    ///     } else {
+    ///         event.veto();
+    ///     }
+    /// });
+    /// # }
+    /// ```
+    fn on_item_begin_drag<F>(&self, mut callback: F) -> EventToken
+    where
+        F: FnMut(DataViewDragDropEvent<'_>) -> Option<DataViewDragData> + 'static,
+    {
+        self.bind_dataview_event(DataViewEventType::ItemBeginDrag, move |event| {
+            let payload = callback(DataViewDragDropEvent(&event));
+            // Rust handlers start out skipped, but wxWidgets requires an explicitly
+            // handled event before it takes ownership of the drag payload.
+            event.skip(false);
+            if !payload.is_some_and(|data| data.attach(&event.event)) {
+                event.event.veto();
+            }
+        })
+    }
+
+    /// Binds a handler that decides whether a drop is allowed. Call
+    /// [`DataViewDragDropEvent::veto`] to reject the proposed drop.
+    fn on_item_drop_possible<F>(&self, mut callback: F) -> EventToken
+    where
+        F: FnMut(DataViewDragDropEvent<'_>) + 'static,
+    {
+        self.bind_dataview_event(DataViewEventType::ItemDropPossible, move |event| {
+            callback(DataViewDragDropEvent(&event));
+            event.skip(false);
+        })
+    }
+
+    /// Binds a handler for a completed drop. The application is responsible for
+    /// updating the model; the control does not reorder items on its own.
+    fn on_item_drop<F>(&self, mut callback: F) -> EventToken
+    where
+        F: FnMut(DataViewDragDropEvent<'_>) + 'static,
+    {
+        self.bind_dataview_event(DataViewEventType::ItemDrop, move |event| {
+            callback(DataViewDragDropEvent(&event));
+            event.skip(false);
+        })
     }
 }
 

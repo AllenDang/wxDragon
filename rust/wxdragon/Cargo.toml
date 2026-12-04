@@ -118,3 +118,7 @@ harness = false
 name = "aui_notebook_events"
 required-features = ["aui"]
 harness = false
+
+[[example]]
+name = "dataview_dnd_toolbar"
+required-features = ["aui"]

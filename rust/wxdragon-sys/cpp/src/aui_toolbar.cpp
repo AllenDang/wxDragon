@@ -9,6 +9,15 @@
 #include <wx/gdicmn.h>
 #include "wxd_utils.h"
 
+namespace {
+wxBitmapBundle
+ToolBitmapBundle(const wxd_Bitmap_t* bitmap)
+{
+    const auto* bmp = reinterpret_cast<const wxBitmap*>(bitmap);
+    return bmp && bmp->IsOk() ? wxBitmapBundle::FromBitmap(*bmp) : wxBitmapBundle();
+}
+} // anonymous namespace
+
 extern "C" {
 
 WXD_EXPORTED wxd_AuiToolBar_t*
@@ -21,10 +30,8 @@ wxd_AuiToolBar_Create(wxd_Window_t* parent, int id, wxd_Point pos, wxd_Size size
 }
 
 WXD_EXPORTED void
-wxd_AuiToolBar_AddTool(
-    wxd_AuiToolBar_t* self, int tool_id, const char* label,
-    /*wxd_Bitmap_t* bitmap, wxd_Bitmap_t* disabled_bitmap,*/ const char* short_help_string,
-    WXDItemKindCEnum kind)
+wxd_AuiToolBar_AddTool(wxd_AuiToolBar_t* self, int tool_id, const char* label,
+                       const char* short_help_string, WXDItemKindCEnum kind)
 {
     if (!self)
         return;
@@ -51,11 +58,7 @@ wxd_AuiToolBar_AddTool(
         wx_kind = wxITEM_NORMAL;
     }
 
-    // wxWidgets wxAuiToolBar::AddTool requires a bitmap.
-    // Using wxNullBitmap for now.
-    /* wxAuiToolBarItem* item = */ toolbar->AddTool(tool_id, wx_label, wxNullBitmap, wx_short_help,
-                                                    wx_kind);
-    // if (item) {} // item is wxAuiToolBarItem*, not used for void return
+    toolbar->AddTool(tool_id, wx_label, wxNullBitmap, wx_short_help, wx_kind);
 }
 
 WXD_EXPORTED void
@@ -113,6 +116,29 @@ wxd_AuiToolBar_Realize(wxd_AuiToolBar_t* self)
         return;
     wxAuiToolBar* toolbar = (wxAuiToolBar*)self;
     toolbar->Realize();
+}
+
+WXD_EXPORTED void
+wxd_AuiToolBar_SetToolBitmap(wxd_AuiToolBar_t* self, int tool_id, const wxd_Bitmap_t* bitmap)
+{
+    auto* toolbar = reinterpret_cast<wxAuiToolBar*>(self);
+    if (toolbar && toolbar->FindTool(tool_id)) {
+        toolbar->SetToolBitmap(tool_id, ToolBitmapBundle(bitmap));
+        toolbar->Refresh();
+    }
+}
+
+WXD_EXPORTED void
+wxd_AuiToolBar_SetToolDisabledBitmap(wxd_AuiToolBar_t* self, int tool_id,
+                                     const wxd_Bitmap_t* bitmap)
+{
+    auto* toolbar = reinterpret_cast<wxAuiToolBar*>(self);
+    if (toolbar) {
+        if (auto* tool = toolbar->FindTool(tool_id)) {
+            tool->SetDisabledBitmap(ToolBitmapBundle(bitmap));
+            toolbar->Refresh();
+        }
+    }
 }
 
 WXD_EXPORTED void

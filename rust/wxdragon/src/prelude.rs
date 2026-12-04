@@ -92,6 +92,8 @@ pub use crate::widgets::dataview::{
     DataViewCtrl,
     DataViewCtrlBuilder,
     DataViewCustomRenderer, // Added DataViewCustomRenderer
+    DataViewDragData,
+    DataViewDragDropEvent,
     DataViewEvent,
     DataViewEventHandler,
     DataViewEventType,

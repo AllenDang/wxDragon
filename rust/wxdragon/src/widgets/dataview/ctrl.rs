@@ -13,6 +13,7 @@ use super::{
 };
 
 use crate::color::Colour;
+use crate::data_object::DataFormat;
 use crate::event::WxEvtHandler;
 use crate::geometry::{Point, Size};
 use crate::window::WindowHandle;
@@ -181,6 +182,24 @@ impl DataViewCtrl {
         // wxWidgets doesn't fully manage the lifetime of custom models.
         let model_ptr = model.handle_ptr();
         unsafe { ffi::wxd_DataViewCtrl_AssociateModel(self.dvc_ptr(), model_ptr) }
+    }
+
+    /// Registers a transfer format for dragging items from this control.
+    ///
+    /// Call after associating a model. Provide the payload in
+    /// [`on_item_begin_drag`](super::DataViewEventHandler::on_item_begin_drag).
+    /// Returns whether wxWidgets accepted the registration. Native macOS does not
+    /// require this registration and can send begin-drag events even if this returns `false`.
+    pub fn enable_drag_source(&self, format: &DataFormat) -> bool {
+        unsafe { ffi::wxd_DataViewCtrl_EnableDragSource(self.dvc_ptr(), format.get_format(), format.custom_id_ptr()) }
+    }
+
+    /// Registers a transfer format for dropping onto this control.
+    ///
+    /// Call after associating a model. Returns `false` if registration failed or
+    /// the control was destroyed. Use `DataFormat::INVALID` to disable drops.
+    pub fn enable_drop_target(&self, format: &DataFormat) -> bool {
+        unsafe { ffi::wxd_DataViewCtrl_EnableDropTarget(self.dvc_ptr(), format.get_format(), format.custom_id_ptr()) }
     }
 
     /// Appends a column to the control.

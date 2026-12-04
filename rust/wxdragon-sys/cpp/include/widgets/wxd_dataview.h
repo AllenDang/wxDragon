@@ -31,6 +31,32 @@ WXD_EXPORTED wxd_Window_t*
 wxd_DataViewListCtrl_Create(wxd_Window_t* parent, int64_t id, const wxd_Point* pos,
                             const wxd_Size* size, int64_t style);
 
+// Drag and drop. A non-null custom_format takes precedence over the numeric format.
+WXD_EXPORTED bool
+wxd_DataViewCtrl_EnableDragSource(wxd_Window_t* self, int format, const char* custom_format);
+WXD_EXPORTED bool
+wxd_DataViewCtrl_EnableDropTarget(wxd_Window_t* self, int format, const char* custom_format);
+
+// Takes ownership of data only on success.
+WXD_EXPORTED bool
+wxd_DataViewEvent_SetDragDataObject(wxd_Event_t* event, wxd_DataObject_t* data);
+WXD_EXPORTED bool
+wxd_DataViewEvent_SetCustomDragData(wxd_Event_t* event, const char* format, const uint8_t* data,
+                                    size_t size);
+WXD_EXPORTED bool
+wxd_DataViewEvent_HasDropFormat(const wxd_Event_t* event, int format, const char* custom_format);
+// The buffer is valid only while the event is being handled.
+WXD_EXPORTED const uint8_t*
+wxd_DataViewEvent_GetDropData(const wxd_Event_t* event, size_t* size);
+WXD_EXPORTED int
+wxd_DataViewEvent_GetProposedDropIndex(const wxd_Event_t* event);
+WXD_EXPORTED void
+wxd_DataViewEvent_SetDragAllowMove(wxd_Event_t* event, bool allow_move);
+WXD_EXPORTED wxd_DragResult
+wxd_DataViewEvent_GetDropEffect(const wxd_Event_t* event);
+WXD_EXPORTED void
+wxd_DataViewEvent_SetDropEffect(wxd_Event_t* event, wxd_DragResult effect);
+
 // Column management
 WXD_EXPORTED wxd_DataViewColumn_t*
 wxd_DataViewColumn_Create(
