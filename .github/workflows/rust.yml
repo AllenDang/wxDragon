@@ -207,16 +207,16 @@ jobs:
             cargo test --features "aui,xrc,richtext,stc,webview" --all -- --nocapture
           fi
 
-      - name: Run native accessibility regressions
+      - name: Run native accessibility and drag-result regressions
         shell: bash
         run: |
           BUILD_DIR=target/debug/wxdragon_sys_cmake_build/build
           cmake -S rust/wxdragon-sys/cpp -B "$BUILD_DIR" -DWXD_BUILD_TESTS=ON
-          cmake --build "$BUILD_DIR" --target window_accessibility_test --config Debug --parallel 2
+          cmake --build "$BUILD_DIR" --target window_accessibility_test drop_target_results_test --config Debug --parallel 2
           if [ "$RUNNER_OS" = "Linux" ]; then
-            xvfb-run -a ctest --test-dir "$BUILD_DIR" -C Debug -R '^window_accessibility$' --output-on-failure
+            xvfb-run -a ctest --test-dir "$BUILD_DIR" -C Debug -R '^(window_accessibility|drop_target_results)$' --output-on-failure
           else
-            ctest --test-dir "$BUILD_DIR" -C Debug -R '^window_accessibility$' --output-on-failure
+            ctest --test-dir "$BUILD_DIR" -C Debug -R '^(window_accessibility|drop_target_results)$' --output-on-failure
           fi
 
   linux-to-windows-build:

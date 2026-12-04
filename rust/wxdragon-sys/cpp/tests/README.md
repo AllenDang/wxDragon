@@ -63,3 +63,40 @@ cargo test -p wxdragon --lib printing::
 
 The Rust tests check that `Printout::on_begin_document`'s answer reaches the
 shim, and that a panic in it answers `false`.
+
+## Drag-and-drop result conversion
+
+Text and file drop targets convert results by named cases in `OnEnter`,
+`OnDragOver`, and `OnData`, preserving the public C ABI. Direct casts were
+incorrect because the enums have different numeric values:
+
+| Result | wxWidgets `wxDragResult` | C ABI `wxd_DragResult` |
+| --- | ---: | ---: |
+| Error | 0 | 5 |
+| None | 1 | 0 |
+| Copy | 2 | 1 |
+| Move | 3 | 2 |
+| Link | 4 | 3 |
+| Cancel | 5 | 4 |
+
+For example, returning C ABI Copy previously became native None and rejected
+the drop. The native regression checks both conversion directions and payload
+rejection for text and file targets without moving the pointer, accessing the
+clipboard, or modifying files.
+
+After configuring `WXD_BUILD_TESTS=ON` as described above:
+
+```sh
+cmake --build target/debug/wxdragon_sys_cmake_build/build --target drop_target_results_test --config Debug
+ctest --test-dir target/debug/wxdragon_sys_cmake_build/build -C Debug -R '^drop_target_results$' --output-on-failure
+cargo test -p wxdragon --lib dnd::
+```
+
+On Windows, run CMake from an x64 Visual Studio developer environment. With
+Ninja, the build type comes from `CMAKE_BUILD_TYPE`; `--config Debug` does not
+change it. On headless Linux, prefix CTest with
+`xvfb-run -a env GDK_BACKEND=x11`.
+
+Also test real text/file drops, source Copy/Move completion results, rejection,
+and Escape cancellation on each supported desktop. wxGTK's default drag icons
+require `wx-xpm` when testing real drags with a minimal feature set.

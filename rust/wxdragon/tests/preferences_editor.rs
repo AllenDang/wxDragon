@@ -1,6 +1,7 @@
 //! GUI regression for the platform's preferences window. Requires a desktop.
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 use wxdragon::prelude::*;
 
 /// Counts how many times a page is built, and, by its strong count, whether its closure was dropped.
@@ -46,9 +47,10 @@ fn main() {
         let custom = BuildCount::default();
         let editor = Rc::new(RefCell::new(Some(build_editor(&general, &custom))));
         assert_eq!(general.get(), 0, "no page should be built before the editor is shown");
-        // Ticks are counted so the editor is dropped on one and its closures checked on the next,
-        // since wxWidgets deletes a modeless editor's window, and with it the pages, when idle.
+        // Dismiss on the first tick, then allow idle processing to delete the editor's
+        // window and pages. On Cocoa this need not finish before the next timer tick.
         let ticks = Rc::new(Cell::new(0));
+        let mut cleanup_started = None;
         let timer = Timer::new(&frame);
         let timer_cleanup = timer_in_loop.clone();
         let editor_in_timer = editor.clone();
@@ -62,12 +64,20 @@ fn main() {
                 }
                 if !PreferencesEditor::shown_modally() {
                     editor_in_timer.borrow_mut().take();
+                    cleanup_started = Some(Instant::now());
                 }
                 return;
             }
+            // A modal editor can only be dropped after show() has returned.
+            editor_in_timer.borrow_mut().take();
+            let cleanup_started = cleanup_started.get_or_insert_with(Instant::now);
+            let closures_dropped = Rc::strong_count(&general_in_timer) == 1 && Rc::strong_count(&custom_in_timer) == 1;
+            if !closures_dropped && cleanup_started.elapsed() < Duration::from_secs(5) {
+                return;
+            }
+            // Keep the timeout assertions: a real leak must fail without hanging CI.
             timer_cleanup.borrow_mut().take();
             app.exit_main_loop();
-            editor_in_timer.borrow_mut().take();
             assert_eq!(
                 Rc::strong_count(&general_in_timer),
                 1,

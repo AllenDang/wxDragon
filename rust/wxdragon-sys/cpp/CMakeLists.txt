@@ -373,6 +373,12 @@ if(WXD_BUILD_TESTS)
         set_source_files_properties(tests/window_accessibility.cpp PROPERTIES LANGUAGE OBJCXX)
         set_source_files_properties(tests/dataview_container_columns.cpp PROPERTIES LANGUAGE OBJCXX)
     endif()
+    # Includes the production shim to override only the OS data fetch, without
+    # exporting test-only C ABI functions or linking duplicate shim definitions.
+    add_executable(drop_target_results_test tests/drop_target_results.cpp)
+    target_include_directories(drop_target_results_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(drop_target_results_test PRIVATE wx::core)
+    add_test(NAME drop_target_results COMMAND drop_target_results_test)
     add_executable(window_accessibility_test tests/window_accessibility.cpp)
     target_include_directories(window_accessibility_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_link_libraries(window_accessibility_test PRIVATE wxdragon wx::core)
