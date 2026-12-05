@@ -7,8 +7,12 @@ fn verify_values(frame: Frame) {
     let date = DatePickerCtrl::builder(&frame)
         .with_style(DatePickerCtrlStyle::AllowNone)
         .build();
-    date.set_value(&DateTime::default());
-    assert!(date.get_value().is_none());
+    // macOS does not support AllowNone.
+    #[cfg(not(target_os = "macos"))]
+    {
+        date.set_value(&DateTime::default());
+        assert!(date.get_value().is_none());
+    }
 
     date.set_value(&DateTime::new(2026, 12, 5, 0, 0, 0));
     let chosen = date.get_value().expect("the date that was set");

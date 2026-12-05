@@ -114,7 +114,8 @@ impl DatePickerCtrl {
     }
 
     /// Sets the currently selected date.
-    /// With `DatePickerCtrlStyle::AllowNone`, `DateTime::default()` clears the date.
+    /// With `DatePickerCtrlStyle::AllowNone`, `DateTime::default()` clears the date, except on
+    /// macOS, which does not support that style.
     /// No-op if the widget has been destroyed.
     pub fn set_value(&self, dt: &DateTime) {
         let ptr = self.date_picker_ptr();
