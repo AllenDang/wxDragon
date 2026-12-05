@@ -98,17 +98,23 @@ impl DatePickerCtrl {
     }
 
     /// Gets the currently selected date.
-    /// Returns an invalid DateTime if the widget has been destroyed.
-    pub fn get_value(&self) -> DateTime {
+    /// Returns `None` if no date is selected, which `DatePickerCtrlStyle::AllowNone` allows,
+    /// or if the widget has been destroyed.
+    pub fn get_value(&self) -> Option<DateTime> {
         let ptr = self.date_picker_ptr();
         if ptr.is_null() {
-            return DateTime::default();
+            return None;
         }
         let ffi_dt = unsafe { ffi::wxd_DatePickerCtrl_GetValue(ptr) };
-        DateTime::from(ffi_dt)
+        if ffi_dt.is_null() {
+            None
+        } else {
+            Some(DateTime::from(ffi_dt))
+        }
     }
 
     /// Sets the currently selected date.
+    /// With `DatePickerCtrlStyle::AllowNone`, `DateTime::default()` clears the date.
     /// No-op if the widget has been destroyed.
     pub fn set_value(&self, dt: &DateTime) {
         let ptr = self.date_picker_ptr();
