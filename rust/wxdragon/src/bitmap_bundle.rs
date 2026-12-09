@@ -21,6 +21,7 @@ use crate::window::WxWidget;
 /// - An SVG file (which can be rendered at any size)
 /// - SVG data in memory
 /// - SVG string content
+/// - An SF Symbol, on macOS
 #[derive(Debug)]
 pub struct BitmapBundle {
     ptr: *mut ffi::wxd_BitmapBundle_t,
@@ -148,6 +149,29 @@ impl BitmapBundle {
 
         let ptr = unsafe { ffi::wxd_BitmapBundle_FromSVGData(data.as_ptr(), data.len(), size) };
 
+        if ptr.is_null() {
+            None
+        } else {
+            Some(BitmapBundle { ptr, is_owned: true })
+        }
+    }
+
+    /// Creates a bitmap bundle from one of macOS's SF Symbols, such as `"gearshape"` or
+    /// `"speaker.wave.2"`, the icons the system's own apps use in toolbars and sidebars.
+    ///
+    /// The symbol is drawn by the system, so it stays sharp at any size and takes the colour of
+    /// the control it's in. Returns `None` if the symbol doesn't exist, which includes symbols
+    /// newer than the running macOS, and on macOS before 11.
+    ///
+    /// # Example
+    /// ```ignore
+    /// let icon = BitmapBundle::from_system_symbol("book");
+    /// editor.add_page("Reading", icon.as_ref(), |parent| Panel::builder(&parent).build());
+    /// ```
+    #[cfg(target_os = "macos")]
+    pub fn from_system_symbol(name: &str) -> Option<Self> {
+        let name = CString::new(name).ok()?;
+        let ptr = unsafe { ffi::wxd_BitmapBundle_FromSystemSymbol(name.as_ptr()) };
         if ptr.is_null() {
             None
         } else {
