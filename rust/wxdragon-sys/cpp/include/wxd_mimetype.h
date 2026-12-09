@@ -42,6 +42,10 @@ wxd_FileType_GetPrintCommand(const wxd_FileType_t* file_type, const char* filena
 // Owned location, independent of file_type, or null if no valid location exists.
 WXD_EXPORTED wxd_IconLocation_t*
 wxd_FileType_GetIcon(const wxd_FileType_t* file_type);
+// Owned bitmap, including Windows Shell fallback for packaged-app associations.
+// Same size/ownership contract as wxd_IconLocation_LoadBitmap below.
+WXD_EXPORTED wxd_Bitmap_t*
+wxd_FileType_GetIconBitmap(wxd_FileType_t* file_type, wxd_Size size);
 
 WXD_EXPORTED void
 wxd_IconLocation_Destroy(wxd_IconLocation_t* location);

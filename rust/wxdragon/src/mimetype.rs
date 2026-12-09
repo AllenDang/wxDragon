@@ -112,9 +112,20 @@ impl FileType {
     }
 
     /// Loads this type's icon as an owned bitmap, optionally resampling to a size
-    /// in physical pixels. See [`IconLocation::load_bitmap`] for limitations.
+    /// in physical pixels. On Windows, the Shell supplies a type icon when the
+    /// location cannot be loaded directly, including packaged-app resources.
+    /// No actual file is opened. See [`IconLocation::load_bitmap`] for sizing.
     pub fn get_icon_bitmap(&self, size: Option<Size>) -> Option<Bitmap> {
-        self.get_icon()?.load_bitmap(size)
+        if size.is_some_and(|s| s.width <= 0 || s.height <= 0) {
+            return None;
+        }
+        let size = size.map_or(ffi::wxd_Size { width: -1, height: -1 }, Into::into);
+        let ptr = unsafe { ffi::wxd_FileType_GetIconBitmap(self.ptr.as_ptr(), size) };
+        if ptr.is_null() {
+            None
+        } else {
+            Some(unsafe { Bitmap::from_raw(ptr) })
+        }
     }
 
     /// Expands the associated open command for a UTF-8 filename and optional MIME

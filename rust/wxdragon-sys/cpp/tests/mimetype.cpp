@@ -152,12 +152,19 @@ TestIcons()
     auto* type = reinterpret_cast<wxd_FileType_t*>(new wxFileType(info));
     auto* location = wxd_FileType_GetIcon(type);
     Check(location != nullptr, "missing icon location");
+    auto* direct = wxd_FileType_GetIconBitmap(type, { 24, 20 });
+    Check(direct && wxd_Bitmap_IsOk(direct), "file type bitmap failed");
+    Check(wxd_Bitmap_GetWidth(direct) == 24 && wxd_Bitmap_GetHeight(direct) == 20,
+          "file type bitmap dimensions changed");
+    Check(!wxd_FileType_GetIconBitmap(type, { 0, 16 }), "invalid file type bitmap size accepted");
     wxd_FileType_Destroy(type);
     std::unique_ptr<wxd_IconLocation_t, decltype(&wxd_IconLocation_Destroy)> owned(
         location, wxd_IconLocation_Destroy);
     Check(Read([&](char* b, size_t n) { return wxd_IconLocation_GetFileName(location, b, n); }) ==
               file.path.ToStdString(wxConvUTF8),
           "icon path changed after dropping file type");
+    Check(wxd_Bitmap_IsOk(direct), "file type bitmap did not outlive its file type");
+    wxd_Bitmap_Destroy(direct);
     Check(wxd_IconLocation_GetIndex(location) == 0, "incorrect icon index");
     Check(wxd_IconLocation_LoadBitmap(location, { 0, 16 }) == nullptr, "invalid size accepted");
     Check(wxd_IconLocation_LoadBitmap(location, { -1, 16 }) == nullptr,
@@ -195,6 +202,28 @@ TestIcons()
 #endif
 }
 
+static void
+TestShellTypeIcons()
+{
+#ifdef __WINDOWS__
+    // Exercise installed packaged-app associations as well as DLL/EXE resources.
+    for (const char* extension : { "txt", "png", "pdf", "zip", "exe" }) {
+        auto* value = wxd_MimeTypesManager_GetFileTypeFromExtension(extension);
+        if (!value)
+            continue;
+        std::unique_ptr<wxd_FileType_t, decltype(&wxd_FileType_Destroy)> type(value,
+                                                                              wxd_FileType_Destroy);
+        for (wxd_Size size : { wxd_Size{ 16, 16 }, wxd_Size{ 24, 20 }, wxd_Size{ 32, 32 } }) {
+            auto* bitmap = wxd_FileType_GetIconBitmap(value, size);
+            Check(bitmap && wxd_Bitmap_IsOk(bitmap), "Windows file type icon unavailable");
+            Check(wxd_Bitmap_GetWidth(bitmap) == size.width &&
+                      wxd_Bitmap_GetHeight(bitmap) == size.height, "wrong Windows icon dimensions");
+            wxd_Bitmap_Destroy(bitmap);
+        }
+    }
+#endif
+}
+
 int
 main(int argc, char** argv)
 {
@@ -211,12 +240,14 @@ main(int argc, char** argv)
         wxd_IconLocation_Destroy(nullptr);
         Check(wxd_FileType_GetMimeType(nullptr, nullptr, 0) == -1, "null file type accepted");
         Check(!wxd_FileType_GetIcon(nullptr), "null file type has an icon");
+        Check(!wxd_FileType_GetIconBitmap(nullptr, { 16, 16 }), "null file type loaded a bitmap");
         Check(!wxd_FileType_GetMimeTypes(nullptr), "null file type has MIME types");
         Check(!wxd_FileType_GetExtensions(nullptr), "null file type has extensions");
         Check(wxd_IconLocation_GetFileName(nullptr, nullptr, 0) == -1, "null icon has a path");
         Check(!wxd_IconLocation_LoadBitmap(nullptr, { 16, 16 }), "null icon loaded");
         TestQueries();
         TestIcons();
+        TestShellTypeIcons();
         std::cout << "MIME bindings regressions passed\n";
     }
     catch (const std::exception& error) {

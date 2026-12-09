@@ -40,7 +40,14 @@ fn main() {
             assert!(file_type.get_print_command("name", Some("bad\0mime")).is_none());
             let _ = file_type.get_open_command("a b.txt", None);
             let _ = file_type.get_print_command("a b.txt", None);
-            let _ = file_type.get_icon_bitmap(Some(Size::new(16, 16)));
+            assert!(file_type.get_icon_bitmap(Some(Size::new(0, 16))).is_none());
+            let bitmap = file_type.get_icon_bitmap(Some(Size::new(16, 16)));
+            #[cfg(windows)]
+            assert!(bitmap.is_some(), "Windows type icon unavailable for {extension}");
+            if let Some(bitmap) = bitmap {
+                assert!(bitmap.is_owned() && bitmap.is_ok());
+                assert_eq!((bitmap.get_width(), bitmap.get_height()), (16, 16));
+            }
             let location = file_type.get_icon();
             drop(file_type);
             if let Some(location) = location {

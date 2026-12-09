@@ -108,7 +108,9 @@ file. It verifies UTF-8 lengths and short buffers, command expansion without exe
 extension/MIME queries, null and missing results, thread restrictions, icon resource
 indices, sizing and independent file-type/location/bitmap ownership. It does not
 change system associations. The Rust smoke test also queries the current desktop;
-availability of a particular registered type or loadable icon is not assumed.
+unregistered types are skipped. On Windows, registered TXT/PNG/PDF types must yield
+a bitmap through the location loader or Shell type-icon fallback. The C++ Windows
+smoke checks also cover ZIP/EXE and 16x16, 24x20 and 32x32 dimensions.
 
 After configuring `WXD_BUILD_TESTS=ON` as above:
 
@@ -120,8 +122,14 @@ cargo test -p wxdragon --test mimetype
 ```
 
 Run the native and integration tests on a desktop (or under `xvfb-run -a` on
-headless Linux). Windows/MSVC and macOS require their own native runs. Icon loading
-uses wxIcon and the enabled image handlers; SVG-only themes can return no bitmap.
+headless Linux). Windows/MSVC passed the C++ test and Rust MIME/virtual-list smoke
+tests on 2026-12-09 with Windows build 26300, MSVC 14.52 and wxWidgets 3.3.4
+(Ninja, RelWithDebInfo). This includes packaged Notepad/Photos resource locations;
+macOS still requires its own native run. Icon loading uses wxIcon and the enabled
+image handlers; Windows additionally uses SHGetFileInfoW with
+SHGFI_USEFILEATTRIBUTES when an icon location cannot be loaded directly. It requests
+a type icon using a dummy filename, without opening a real file. SVG-only themes
+on other platforms can return no bitmap.
 Requested sizes resample the loaded image rather than choosing another theme asset.
 The public API is read-only; association mutation and per-file shell artwork are
 not exposed by this binding.

@@ -5,6 +5,10 @@
 #include <limits>
 #include <memory>
 #include "../include/wxdragon.h"
+#ifdef __WINDOWS__
+#include <wx/msw/wrapwin.h>
+#include <shellapi.h>
+#endif
 
 namespace {
 // MIME lookup can access GTK's icon theme and the global manager is not thread-safe.
@@ -21,6 +25,28 @@ CopyString(const wxString& value, char* buffer, size_t length)
     if (bytes.length() > static_cast<size_t>(std::numeric_limits<int>::max()))
         return -1;
     return static_cast<int>(wxd_cpp_utils::copy_wxstring_to_buffer(value, buffer, length));
+}
+bool
+ValidBitmapSize(wxd_Size size)
+{
+    return (size.width == -1 && size.height == -1) || (size.width > 0 && size.height > 0);
+}
+
+wxd_Bitmap_t*
+BitmapFromIcon(const wxIcon& icon, wxd_Size size)
+{
+    if (!icon.IsOk())
+        return nullptr;
+    wxBitmap bitmap(icon);
+    if (size.width > 0 && (bitmap.GetWidth() != size.width || bitmap.GetHeight() != size.height)) {
+        wxImage image = bitmap.ConvertToImage();
+        if (!image.IsOk())
+            return nullptr;
+        bitmap = wxBitmap(image.Scale(size.width, size.height, wxIMAGE_QUALITY_HIGH));
+    }
+    if (!bitmap.IsOk())
+        return nullptr;
+    return reinterpret_cast<wxd_Bitmap_t*>(new wxBitmap(bitmap));
 }
 } // namespace
 
@@ -161,6 +187,48 @@ wxd_FileType_GetIcon(const wxd_FileType_t* file_type)
     return reinterpret_cast<wxd_IconLocation_t*>(location.release());
 }
 
+wxd_Bitmap_t*
+wxd_FileType_GetIconBitmap(wxd_FileType_t* file_type, wxd_Size size)
+{
+    if (!Ready() || !file_type || !ValidBitmapSize(size))
+        return nullptr;
+    wxLogNull quiet;
+    auto* type = reinterpret_cast<wxFileType*>(file_type);
+    wxIconLocation location;
+    if (type->GetIcon(&location) && location.IsOk()) {
+        if (auto* bitmap = BitmapFromIcon(wxIcon(location), size))
+            return bitmap;
+    }
+#ifdef __WINDOWS__
+    // Packaged applications can return @{...ms-resource://...} instead of an
+    // icon filename. Ask the Shell for the type icon without opening a real file.
+    wxArrayString extensions;
+    if (type->GetExtensions(extensions)) {
+        for (wxString extension : extensions) {
+            if (extension.empty())
+                continue;
+            if (!extension.StartsWith("."))
+                extension.Prepend(".");
+            const wxString name = "wxdragon-icon" + extension;
+            const bool useSmallIcon = size.width == -1 ||
+                (size.width <= GetSystemMetrics(SM_CXSMICON) &&
+                 size.height <= GetSystemMetrics(SM_CYSMICON));
+            SHFILEINFOW info = {};
+            if (!SHGetFileInfoW(name.wc_str(), FILE_ATTRIBUTE_NORMAL, &info, sizeof(info),
+                                SHGFI_USEFILEATTRIBUTES | SHGFI_ICON |
+                                (useSmallIcon ? SHGFI_SMALLICON : SHGFI_LARGEICON)) || !info.hIcon)
+                continue;
+            wxIcon icon;
+            // wxIcon owns and destroys the HICON returned by SHGetFileInfoW.
+            icon.CreateFromHICON(reinterpret_cast<WXHICON>(info.hIcon));
+            if (auto* bitmap = BitmapFromIcon(icon, size))
+                return bitmap;
+        }
+    }
+#endif
+    return nullptr;
+}
+
 void
 wxd_IconLocation_Destroy(wxd_IconLocation_t* location)
 {
@@ -189,25 +257,12 @@ wxd_IconLocation_GetIndex(const wxd_IconLocation_t* location)
 wxd_Bitmap_t*
 wxd_IconLocation_LoadBitmap(const wxd_IconLocation_t* location, wxd_Size size)
 {
-    const bool originalSize = size.width == -1 && size.height == -1;
-    if (!Ready() || !location || (!originalSize && (size.width <= 0 || size.height <= 0)))
+    if (!Ready() || !location || !ValidBitmapSize(size))
         return nullptr;
     // Missing files and unsupported formats are normal lookup failures. Do not show
     // modal error dialogs when an application is trying a sequence of fallbacks.
     wxLogNull quiet;
-    const wxIcon icon(*reinterpret_cast<const wxIconLocation*>(location));
-    if (!icon.IsOk())
-        return nullptr;
-    wxBitmap bitmap(icon);
-    if (!originalSize && (bitmap.GetWidth() != size.width || bitmap.GetHeight() != size.height)) {
-        wxImage image = bitmap.ConvertToImage();
-        if (!image.IsOk())
-            return nullptr;
-        bitmap = wxBitmap(image.Scale(size.width, size.height, wxIMAGE_QUALITY_HIGH));
-    }
-    if (!bitmap.IsOk())
-        return nullptr;
-    return reinterpret_cast<wxd_Bitmap_t*>(new wxBitmap(bitmap));
+    return BitmapFromIcon(wxIcon(*reinterpret_cast<const wxIconLocation*>(location)), size);
 }
 
 } // extern "C"
