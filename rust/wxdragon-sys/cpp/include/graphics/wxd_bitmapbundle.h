@@ -37,6 +37,11 @@ wxd_BitmapBundle_FromSVGText(const char* svg_text, wxd_Size size);
 WXD_EXPORTED wxd_BitmapBundle_t*
 wxd_BitmapBundle_FromSVGData(const unsigned char* data, size_t len, wxd_Size size);
 
+// Create from an SF Symbol, such as "gearshape" (macOS 11 and later only).
+// Returns null if the system has no symbol of that name.
+WXD_EXPORTED wxd_BitmapBundle_t*
+wxd_BitmapBundle_FromSystemSymbol(const char* name);
+
 // Bitmap retrieval functions
 WXD_EXPORTED wxd_Bitmap_t*
 wxd_BitmapBundle_GetBitmap(const wxd_BitmapBundle_t* bundle, wxd_Size size);

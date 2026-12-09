@@ -247,6 +247,9 @@ if(PLATFORM_NAME STREQUAL "macos")
     list(APPEND WXDRAGON_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/window_osx.mm)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/window_osx.mm
         PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    list(APPEND WXDRAGON_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/bitmapbundle_osx.mm)
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/bitmapbundle_osx.mm
+        PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 endif()
 
 # Add Linux compatibility layer for older systems
