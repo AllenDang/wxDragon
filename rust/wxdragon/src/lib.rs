@@ -32,6 +32,7 @@ pub mod ipc;
 pub mod keycode;
 pub mod language;
 pub mod menus;
+pub mod mimetype;
 pub mod prelude;
 #[cfg(feature = "wx-printing")]
 pub mod printing;

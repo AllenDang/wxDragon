@@ -46,6 +46,8 @@ set(wxUSE_WEBVIEW_IE ON CACHE BOOL "Use IE backend (fallback for systems without
 set(wxUSE_WEBVIEW_WEBKIT ON CACHE BOOL "Use WebKit backend (required for macOS)")
 set(wxUSE_RICHTEXT ${wxdUSE_RICHTEXT} CACHE BOOL "Use Rich Text Control widget" FORCE)
 
+set(wxUSE_MIMETYPE ON CACHE BOOL "Use MIME type lookup for file associations" FORCE)
+
 set(wxUSE_GUI ON CACHE BOOL "Use wxWidgets GUI features")
 set(wxUSE_BASE ON CACHE BOOL "Use wxWidgets base features")
 set(wxUSE_ADV ON CACHE BOOL "Use wxWidgets advanced features")
@@ -186,6 +188,7 @@ set(WXDRAGON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/listbox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mdi.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/menu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/mimetype.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/message_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/multi_choice_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/notebook.cpp
@@ -373,6 +376,10 @@ if(WXD_BUILD_TESTS)
         set_source_files_properties(tests/window_accessibility.cpp PROPERTIES LANGUAGE OBJCXX)
         set_source_files_properties(tests/dataview_container_columns.cpp PROPERTIES LANGUAGE OBJCXX)
     endif()
+    add_executable(mimetype_test tests/mimetype.cpp)
+    target_include_directories(mimetype_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(mimetype_test PRIVATE wxdragon wx::core)
+    add_test(NAME mimetype COMMAND mimetype_test)
     # Includes the production shim to override only the OS data fetch, without
     # exporting test-only C ABI functions or linking duplicate shim definitions.
     add_executable(drop_target_results_test tests/drop_target_results.cpp)

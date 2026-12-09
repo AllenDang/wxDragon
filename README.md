@@ -341,6 +341,7 @@ wxDragon provides comprehensive widget support including:
 Explore the `examples/` directory for comprehensive demonstrations:
 
 - **Simple** - Basic window and controls
+- **[System file icons](examples/rust/file_icons_demo)** - Directory field and file list with system icons (`cargo run -p file_icons_demo`)
 - **Events Triple Demo** - Veto window close, background thread with call_after, and Idle processing (`events_triple_demo`)
 - **Gallery** - Showcase of all available widgets
 - **Custom Widgets** - Creating your own controls

@@ -100,3 +100,28 @@ change it. On headless Linux, prefix CTest with
 Also test real text/file drops, source Copy/Move completion results, rejection,
 and Escape cancellation on each supported desktop. wxGTK's default drag icons
 require `wx-xpm` when testing real drags with a minimal feature set.
+
+## MIME manager, file types and icons
+
+The native regression supplies in-memory fallback associations and a temporary ICO
+file. It verifies UTF-8 lengths and short buffers, command expansion without execution,
+extension/MIME queries, null and missing results, thread restrictions, icon resource
+indices, sizing and independent file-type/location/bitmap ownership. It does not
+change system associations. The Rust smoke test also queries the current desktop;
+availability of a particular registered type or loadable icon is not assumed.
+
+After configuring `WXD_BUILD_TESTS=ON` as above:
+
+```sh
+cmake --build target/debug/wxdragon_sys_cmake_build/build --target mimetype_test --config Debug
+ctest --test-dir target/debug/wxdragon_sys_cmake_build/build -C Debug -R '^mimetype$' --output-on-failure
+cargo test -p wxdragon --lib mimetype::
+cargo test -p wxdragon --test mimetype
+```
+
+Run the native and integration tests on a desktop (or under `xvfb-run -a` on
+headless Linux). Windows/MSVC and macOS require their own native runs. Icon loading
+uses wxIcon and the enabled image handlers; SVG-only themes can return no bitmap.
+Requested sizes resample the loaded image rather than choosing another theme asset.
+The public API is read-only; association mutation and per-file shell artwork are
+not exposed by this binding.
