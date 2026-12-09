@@ -13,7 +13,17 @@ fn main() {
         assert!(MimeTypesManager::get_file_type_from_extension(".").is_none());
         assert!(MimeTypesManager::get_file_type_from_mime_type("").is_none());
         assert!(MimeTypesManager::get_file_type_from_extension("txt\0exe").is_none());
-        assert!(MimeTypesManager::get_file_type_from_mime_type("application/x-wxdragon-not-registered-917813").is_none());
+        // macOS creates a dynamic UTI even for an unregistered type. A returned
+        // FileType does not imply that any association metadata is available.
+        let unknown = MimeTypesManager::get_file_type_from_mime_type("application/x-wxdragon-not-registered-917813");
+        #[cfg(target_os = "macos")]
+        {
+            let unknown = unknown.expect("macOS should return a dynamic file type");
+            assert!(unknown.get_mime_type().is_none());
+            assert!(unknown.get_mime_types().is_none());
+        }
+        #[cfg(not(target_os = "macos"))]
+        assert!(unknown.is_none());
         assert!(MimeTypesManager::enum_all_file_types().is_some());
         std::thread::spawn(|| {
             assert!(MimeTypesManager::get_file_type_from_extension("txt").is_none());

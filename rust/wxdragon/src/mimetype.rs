@@ -2,8 +2,10 @@
 //!
 //! Use on the GUI thread after wxWidgets initialization, and drop file types before
 //! application shutdown. Queries may be slow on first use: cache results outside
-//! virtual-list drawing callbacks. Unknown types and unavailable metadata return
-//! `None`. No method changes associations or executes a command.
+//! virtual-list drawing callbacks. Unavailable metadata returns `None`. On macOS,
+//! unknown types can still yield a `FileType` backed by a dynamic uniform type
+//! identifier (UTI), so a successful lookup does not prove a system association
+//! exists. No method changes associations or executes a command.
 //!
 //! Icons describe a file type, not an individual file's thumbnails, overlays or
 //! custom folder artwork. Desktop configuration and enabled wxWidgets image handlers
@@ -34,13 +36,15 @@ pub struct MimeTypesManager;
 
 impl MimeTypesManager {
     /// Looks up an extension, with or without a leading dot (for example `txt`).
-    /// Empty input, embedded NULs and unknown extensions return `None`.
+    /// Empty input and embedded NULs return `None`. Unknown extensions can yield
+    /// a file type without metadata on macOS, or `None` on other platforms.
     pub fn get_file_type_from_extension(extension: &str) -> Option<FileType> {
         let extension = CString::new(extension).ok()?;
         FileType::from_owned(unsafe { ffi::wxd_MimeTypesManager_GetFileTypeFromExtension(extension.as_ptr()) })
     }
 
     /// Looks up a MIME type such as `text/plain`.
+    /// Unknown types can yield a file type without metadata on macOS.
     pub fn get_file_type_from_mime_type(mime_type: &str) -> Option<FileType> {
         let mime_type = CString::new(mime_type).ok()?;
         FileType::from_owned(unsafe { ffi::wxd_MimeTypesManager_GetFileTypeFromMimeType(mime_type.as_ptr()) })

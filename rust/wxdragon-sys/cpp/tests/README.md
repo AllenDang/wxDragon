@@ -103,13 +103,17 @@ require `wx-xpm` when testing real drags with a minimal feature set.
 
 ## MIME manager, file types and icons
 
-The native regression supplies in-memory fallback associations and a temporary ICO
-file. It verifies UTF-8 lengths and short buffers, command expansion without execution,
-extension/MIME queries, null and missing results, thread restrictions, icon resource
-indices, sizing and independent file-type/location/bitmap ownership. It does not
-change system associations. The Rust smoke test also queries the current desktop;
-unregistered types are skipped. On Windows, registered TXT/PNG/PDF types must yield
-a bitmap through the location loader or Shell type-icon fallback. The C++ Windows
+The native regression supplies synthetic `wxFileTypeInfo` objects, in-memory fallback
+associations and a temporary ICO file. It verifies UTF-8 lengths and short buffers,
+command expansion without execution, extension/MIME queries, null and missing results,
+thread restrictions, icon resource indices, sizing and independent file-type/location/bitmap
+ownership. It does not
+change system associations. On macOS, wxWidgets returns dynamic UTI-backed objects
+for unknown types instead of using the fallback associations; the tests check this
+behavior and use directly constructed file types for deterministic metadata checks.
+The Rust smoke test also queries the current desktop and permits unavailable metadata.
+On Windows, registered TXT/PNG/PDF types must yield a bitmap through the location loader
+or Shell type-icon fallback. The C++ Windows
 smoke checks also cover ZIP/EXE and 16x16, 24x20 and 32x32 dimensions.
 
 After configuring `WXD_BUILD_TESTS=ON` as above:

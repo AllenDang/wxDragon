@@ -1,5 +1,5 @@
-// Deterministic association and icon tests. AddFallbacks changes only the
-// in-process manager: no registry entries or desktop association files are written.
+// Deterministic file-type and icon tests. Synthetic wxFileTypeInfo objects and
+// AddFallbacks do not write registry entries or desktop association files.
 #include <wx/wx.h>
 #include <wx/mimetype.h>
 #include <wx/iconloc.h>
@@ -73,9 +73,7 @@ TestQueries()
     const wxFileTypeInfo fallbacks[] = { info, wxFileTypeInfo() };
     wxTheMimeTypesManager->AddFallbacks(fallbacks);
 
-    for (const char* ext : { extension, ".wxdragon-mime-regression" }) {
-        auto* value = wxd_MimeTypesManager_GetFileTypeFromExtension(ext);
-        Check(value != nullptr, "extension lookup failed");
+    const auto checkType = [&](wxd_FileType_t* value) {
         std::unique_ptr<wxd_FileType_t, decltype(&wxd_FileType_Destroy)> type(value,
                                                                               wxd_FileType_Destroy);
         Check(Read([&](char* b, size_t n) { return wxd_FileType_GetMimeType(value, b, n); }) ==
@@ -109,6 +107,18 @@ TestQueries()
               "print command not expanded");
         Check(wxd_FileType_GetOpenCommand(value, nullptr, nullptr, nullptr, 0) == -1,
               "null filename accepted");
+    };
+    // macOS returns dynamic UTIs for unknown extensions, so its native lookup
+    // never reaches AddFallbacks. Exercise synthetic metadata on every platform.
+    checkType(reinterpret_cast<wxd_FileType_t*>(new wxFileType(info)));
+    for (const char* ext : { extension, ".wxdragon-mime-regression" }) {
+        auto* value = wxd_MimeTypesManager_GetFileTypeFromExtension(ext);
+        Check(value != nullptr, "extension lookup failed");
+#ifdef __WXOSX__
+        wxd_FileType_Destroy(value);
+#else
+        checkType(value);
+#endif
     }
     auto* byMime = wxd_MimeTypesManager_GetFileTypeFromMimeType(mime);
     Check(byMime != nullptr, "MIME lookup failed");
@@ -117,9 +127,18 @@ TestQueries()
     Check(wxd_MimeTypesManager_GetFileTypeFromExtension("") == nullptr, "empty extension accepted");
     Check(wxd_MimeTypesManager_GetFileTypeFromExtension(".") == nullptr, "dot extension accepted");
     Check(wxd_MimeTypesManager_GetFileTypeFromMimeType("") == nullptr, "empty MIME type accepted");
-    Check(wxd_MimeTypesManager_GetFileTypeFromMimeType(
-              "application/x-wxdragon-not-registered-917813") == nullptr,
-          "unknown type found");
+    auto* unknown = wxd_MimeTypesManager_GetFileTypeFromMimeType(
+        "application/x-wxdragon-not-registered-917813");
+    std::unique_ptr<wxd_FileType_t, decltype(&wxd_FileType_Destroy)> unknownType(
+        unknown, wxd_FileType_Destroy);
+#ifdef __WXOSX__
+    Check(unknown != nullptr, "missing dynamic file type");
+    Check(wxd_FileType_GetMimeType(unknown, nullptr, 0) == -1,
+          "dynamic type unexpectedly has MIME metadata");
+    Check(!wxd_FileType_GetMimeTypes(unknown), "dynamic type unexpectedly has MIME types");
+#else
+    Check(unknown == nullptr, "unknown type found");
+#endif
 
     bool workerRejected = false;
     std::thread worker([&] {
