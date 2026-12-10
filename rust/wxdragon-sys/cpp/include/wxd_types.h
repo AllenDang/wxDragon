@@ -426,6 +426,8 @@ typedef struct wxd_Notebook_t wxd_Notebook_t;
 typedef struct wxd_SimpleBook_t wxd_SimpleBook_t;
 typedef struct wxd_SplitterWindow_t wxd_SplitterWindow_t;
 typedef struct wxd_CollapsiblePane_t wxd_CollapsiblePane_t;
+typedef struct wxd_FileType_t wxd_FileType_t;
+typedef struct wxd_IconLocation_t wxd_IconLocation_t;
 typedef struct wxd_Bitmap_t wxd_Bitmap_t;
 typedef struct wxd_BitmapButton_t wxd_BitmapButton_t;
 typedef struct wxd_ScrolledWindow_t wxd_ScrolledWindow_t;

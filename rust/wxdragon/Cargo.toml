@@ -116,6 +116,11 @@ name = "window_after_destroy"
 harness = false
 
 [[test]]
+name = "mimetype"
+# MIME lookup and icon loading must run on the OS main thread.
+harness = false
+
+[[test]]
 name = "virtual_list_images"
 harness = false
 

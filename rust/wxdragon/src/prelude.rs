@@ -31,6 +31,7 @@ pub use crate::id::{
 };
 pub use crate::keycode::*;
 pub use crate::language::Language;
+pub use crate::mimetype::{FileType, IconLocation, MimeTypesManager};
 pub use crate::sizers::WxSizer;
 pub use crate::sound::{Sound, SoundFlags};
 pub use crate::standard_paths::StandardPaths;
