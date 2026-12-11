@@ -389,6 +389,18 @@ wxd_App_ProcessCallbacks()
     process_rust_callbacks();
 }
 
+// Posts a pending event that drains the Rust callback queue. Safe to call from any
+// thread: wxEvtHandler::CallAfter queues the event and wakes the event loop.
+bool
+wxd_App_ScheduleCallbacks()
+{
+    wxApp* app = wxTheApp;
+    if (!app)
+        return false;
+    app->CallAfter([] { process_rust_callbacks(); });
+    return true;
+}
+
 // Implementation for wxd_free_int_array
 void
 wxd_free_int_array(int* ptr)

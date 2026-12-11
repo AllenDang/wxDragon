@@ -30,7 +30,7 @@ This guide maps wxWidgets’ event system to wxDragon (the Rust bindings), expla
   - After dispatch, the C++ layer checks veto; if vetoed, it blocks default processing.
 
 - Sync/async
-  - Recommended in Rust: use `wxdragon::call_after(Box<dyn FnOnce + Send>)` to switch work back to the GUI thread.
+  - Recommended in Rust: use `wxdragon::call_after(impl FnOnce() + Send)` to switch work back to the GUI thread, or `wxdragon::tasks::spawn_local` to run a future on it.
   - Idle: use `IdleEvent::set_mode(IdleMode)` plus `Window::set_extra_style(ExtraWindowStyle::ProcessIdle)`; inside handlers you can call `event.request_more(true)`.
 
 - Binding handles and unbinding
@@ -116,7 +116,7 @@ It requires a desktop session; use `xvfb-run -a` on headless Linux.
 ### Cross-threading and scheduling
 
 - There’s no exposed PostEvent/QueueEvent wrapper; recommended approach:
-  - `wxdragon::call_after(Box::new(move || { /* update UI */ }))` to schedule an update on the main loop.
+  - `wxdragon::call_after(move || { /* update UI */ })` to schedule an update on the main loop. It wakes the loop, so the update shows at once.
   - Idle: set `IdleEvent::set_mode(IdleMode::ProcessSpecified)` and on the target window enable `ExtraWindowStyle::ProcessIdle`; inside the idle handler, call `event.request_more(true)` to continue idling.
 
 - Send/Sync guidance
@@ -199,9 +199,9 @@ let _menu_tok = frame.bind_with_id_internal(EventType::MENU, MY_ID, |_e| {
 ```rust
 std::thread::spawn(|| {
     let result = compute();
-    wxdragon::call_after(Box::new(move || {
+    wxdragon::call_after(move || {
         label.set_label(&format!("Done: {result}"));
-    }));
+    });
 });
 ```
 

@@ -47,6 +47,11 @@ wxd_App_GetVendorDisplayName(const wxd_App_t* app, char* out, size_t out_len);
 WXD_EXPORTED void
 wxd_App_ProcessCallbacks();
 
+// Posts a pending event that processes the callback queue; callable from any thread.
+// Returns false if there is no application to post it to.
+WXD_EXPORTED bool
+wxd_App_ScheduleCallbacks();
+
 // New function to free an array of integers allocated by C++
 WXD_EXPORTED void
 wxd_free_int_array(int* ptr);
