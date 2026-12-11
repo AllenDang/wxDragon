@@ -43,6 +43,7 @@ richtext = ["wxdragon-sys/richtext"]
 appindicator = ["wxdragon-sys/appindicator"]
 
 [dependencies]
+async-task = "4.8.0"
 bitflags = "2.13.2"
 log = "0.4.34"
 paste = "1.0.15"
@@ -113,6 +114,11 @@ harness = false
 [[test]]
 name = "window_after_destroy"
 # Cocoa must initialize on the OS main thread, not a Cargo test worker.
+harness = false
+
+[[test]]
+name = "tasks"
+# Tasks run on the GUI thread, which must be the OS main thread.
 harness = false
 
 [[test]]

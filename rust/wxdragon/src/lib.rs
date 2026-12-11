@@ -43,6 +43,7 @@ pub mod sound;
 pub mod standard_paths;
 pub mod sysopt;
 pub mod syssettings;
+pub mod tasks;
 pub mod timer;
 pub mod translations;
 pub mod types;

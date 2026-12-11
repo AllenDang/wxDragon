@@ -6,24 +6,46 @@ use std::collections::VecDeque;
 #[cfg(target_os = "macos")]
 use std::ffi::c_int;
 use std::ffi::{CStr, CString, c_char, c_void};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use wxdragon_sys as ffi; // Import Window and WxWidget trait
 
-// Type alias to reduce complexity
-type CallbackQueue = Arc<Mutex<VecDeque<Box<dyn FnOnce() + Send + 'static>>>>;
+type Callback = Box<dyn FnOnce() + Send + 'static>;
 
 // Queue for storing callbacks to be executed on the main thread
-static MAIN_THREAD_QUEUE: LazyLock<CallbackQueue> = LazyLock::new(|| Arc::new(Mutex::new(VecDeque::new())));
+static MAIN_THREAD_QUEUE: Mutex<VecDeque<Callback>> = Mutex::new(VecDeque::new());
+
+// Set while a wxWidgets pending event that drains the queue is waiting to be handled, so
+// a burst of `call_after` calls posts one event rather than one each.
+static DRAIN_SCHEDULED: AtomicBool = AtomicBool::new(false);
 
 // wxWidgets keeps process-global application state, so tests must not enter
 // separate GUI event loops at the same time.
 #[cfg(test)]
 pub(crate) static GUI_TEST_LOCK: Mutex<()> = Mutex::new(());
 
+// Callbacks run outside the lock, so a poisoned queue is still consistent.
+fn main_thread_queue() -> MutexGuard<'static, VecDeque<Callback>> {
+    MAIN_THREAD_QUEUE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Asks the event loop to drain the queue, unless it has already been asked.
+fn schedule_drain() {
+    if !DRAIN_SCHEDULED.swap(true, Ordering::SeqCst) && !unsafe { ffi::wxd_App_ScheduleCallbacks() } {
+        // There is no application yet. Its first idle event drains the queue instead.
+        DRAIN_SCHEDULED.store(false, Ordering::SeqCst);
+    }
+}
+
 /// Schedules a callback to be executed on the main thread.
 ///
-/// This is useful when you need to update UI elements from a background thread.
-/// The callback will be executed during the next event loop iteration.
+/// This is useful when you need to update UI elements from a background thread. It may be
+/// called from any thread, including the main thread.
+///
+/// The callback is posted to the event loop like `wxEvtHandler::CallAfter`: it wakes a
+/// sleeping loop, runs before idle events, and also runs inside a modal dialog's loop.
+/// Callbacks run in the order they were queued. One queued before the application exists
+/// runs once the event loop starts, and one still queued when the loop exits never runs.
 ///
 /// # Example
 /// ```rust,no_run
@@ -34,17 +56,17 @@ pub(crate) static GUI_TEST_LOCK: Mutex<()> = Mutex::new(());
 /// # let my_label = DummyLabel;
 ///
 /// // In a background thread:
-/// wxdragon::call_after(Box::new(move || {
+/// wxdragon::call_after(move || {
 ///     // Update UI elements here
 ///     my_label.set_label("Updated from background thread");
-/// }));
+/// });
 /// ```
-pub fn call_after<F>(callback: Box<F>)
+pub fn call_after<F>(callback: F)
 where
     F: FnOnce() + Send + 'static,
 {
-    let mut queue = MAIN_THREAD_QUEUE.lock().unwrap();
-    queue.push_back(callback);
+    main_thread_queue().push_back(Box::new(callback));
+    schedule_drain();
 }
 
 /// Processes pending callbacks queued via `call_after`.
@@ -54,32 +76,33 @@ where
 ///
 /// Returns true if any callbacks were processed, false if the queue was empty.
 pub fn process_main_thread_queue() -> bool {
-    let mut callbacks = Vec::new();
-
-    // Move callbacks from the queue to our local vector to minimize lock time
-    {
-        let mut queue = MAIN_THREAD_QUEUE.lock().unwrap();
-        if queue.is_empty() {
-            return false;
-        }
-
-        // Move up to 10 callbacks at a time to prevent UI freezes
-        // if there are many callbacks pending
-        for _ in 0..10 {
-            if let Some(callback) = queue.pop_front() {
-                callbacks.push(callback);
-            } else {
-                break;
+    // If a callback panics, the ones behind it still need a drain.
+    struct RescheduleOnPanic;
+    impl Drop for RescheduleOnPanic {
+        fn drop(&mut self) {
+            if std::thread::panicking() && !main_thread_queue().is_empty() {
+                schedule_drain();
             }
         }
     }
 
-    // Execute callbacks outside of the lock
-    for callback in callbacks {
+    // Cleared before looking at the queue, so a callback pushed from now on either is
+    // seen below or posts a new drain.
+    DRAIN_SCHEDULED.store(false, Ordering::SeqCst);
+
+    // Only the callbacks queued so far run now. Ones they queue themselves wait for the
+    // next drain, so a callback that keeps re-queueing itself can't hold up other events.
+    let pending = main_thread_queue().len();
+    let _reschedule = RescheduleOnPanic;
+    for _ in 0..pending {
+        // Popped one at a time, with the lock released while it runs: a callback may queue
+        // more, or run a nested event loop that drains the rest.
+        let callback = main_thread_queue().pop_front();
+        let Some(callback) = callback else { break };
         callback();
     }
 
-    true // We processed some callbacks
+    pending > 0
 }
 
 // This function is called from C++ to process pending callbacks
@@ -762,6 +785,9 @@ pub fn main<F>(on_init: F) -> Result<(), Box<dyn std::error::Error>>
 where
     F: FnOnce(App) + 'static,
 {
+    // A drain posted to an earlier application that exited before handling it is gone.
+    DRAIN_SCHEDULED.store(false, Ordering::SeqCst);
+
     // Prepare arguments for wxd_Main from real command line
     // We collect all args (including program name), convert to CString, build a null-terminated argv.
     let exit_code = unsafe {

@@ -82,7 +82,7 @@ fn main() {
         frame.raise();
         // Activate after startup, once the main event loop is running.
         #[cfg(target_os = "macos")]
-        wxdragon::app::call_after(Box::new(wxdragon::app::activate_app));
+        wxdragon::app::call_after(wxdragon::app::activate_app);
     })
     .expect("could not start accessibility demo");
 }

@@ -4,8 +4,14 @@
 
 ### New Features
 
+- **Tasks**: Added the `tasks` module, with `spawn_local` and `spawn_for`, to run futures on the GUI thread. A task may hold widgets and other values that can't cross threads between its awaits, and continues on the GUI thread when a future that finished on another thread wakes it. `spawn_for` cancels the task when its window is destroyed. It uses `async-task` and no async runtime.
+- **App**: `call_after` now takes the closure itself. Passing a `Box`ed closure, as before, still compiles.
 - **Dialogs**: Added `PreferencesEditor` and `StockPreferencesPage`, wrapping `wxPreferencesEditor`, `wxPreferencesPage` and `wxStockPreferencesPage`. An app gets the platform's own settings window: on macOS a modeless window with a toolbar of page icons that resizes to each page, on GTK a modeless dialog with tabs, and on Windows a modal dialog with tabs and OK and Cancel. A closure builds each page's window. `should_apply_changes_immediately` and `shown_modally` say whether a page should save each change as it's made.
 - **Accessibility**: Added `set_accessible_elements`, `set_accessible_table` and `set_accessible_current_row` to `WxWidget`, with the `AccessibleElement` and `AccessibleRow` types, wrapping wxWidgets' `wxPrivate::SetAccessibleElements`, `SetAccessibleTable` and `SetAccessibleCurrentRow`. A window that draws itself, such as a custom list or a status bar, can show screen readers its rows or parts, and tell them which row is current, so VoiceOver and Orca can read it. wxWidgets implements them on macOS and GTK 3; on Windows they do nothing, and a custom `Accessible` describes such a window instead.
+
+### Bug Fixes
+
+- **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ## 0.9.25
 
