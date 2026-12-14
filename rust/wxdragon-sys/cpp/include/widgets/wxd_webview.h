@@ -130,6 +130,8 @@ WXD_EXPORTED int wxd_WebView_GetBackend(wxd_WebView_t* self, char* buffer, int l
 // which is empty for navigation events. Both return -1 for an event that isn't one.
 WXD_EXPORTED int wxd_WebViewEvent_GetURL(const wxd_Event_t* event, char* buffer, size_t len);
 WXD_EXPORTED int wxd_WebViewEvent_GetTarget(const wxd_Event_t* event, char* buffer, size_t len);
+// Undoes a veto. Download requests arrive vetoed and only go ahead once allowed.
+WXD_EXPORTED void wxd_WebViewEvent_Allow(wxd_Event_t* event);
 
 // Static utility functions
 WXD_EXPORTED bool wxd_WebView_IsBackendAvailable(const char* backend);

@@ -723,6 +723,14 @@ wxd_WebViewEvent_GetTarget(const wxd_Event_t* event, char* buffer, size_t len)
     return (int)wxd_cpp_utils::copy_wxstring_to_buffer(webview_event->GetTarget(), buffer, len);
 }
 
+WXD_EXPORTED void
+wxd_WebViewEvent_Allow(wxd_Event_t* event)
+{
+    wxWebViewEvent* webview_event = dynamic_cast<wxWebViewEvent*>(reinterpret_cast<wxEvent*>(event));
+    if (webview_event)
+        webview_event->Allow();
+}
+
 } // extern "C"
 
 #endif // wxdUSE_WEBVIEW

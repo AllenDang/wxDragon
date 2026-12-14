@@ -1,6 +1,6 @@
 # Accessibility demo
 
-Run `cargo run -p accessibility_demo` on a desktop with wxWidgets 3.3.4.
+Run `cargo run -p accessibility_demo` on a desktop with wxWidgets 3.4.0.
 
 ## Manual checks
 

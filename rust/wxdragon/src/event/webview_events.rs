@@ -34,6 +34,9 @@ pub enum WebViewEvent {
     WindowCloseRequested,
     /// Fired when browsing data has been cleared
     BrowsingDataCleared,
+    /// Fired when a page asks to download a file. The download is blocked unless a
+    /// handler calls [`WebViewEventData::allow`]. Not sent on macOS.
+    DownloadRequested,
 }
 
 /// Event data for WebView events
@@ -60,8 +63,8 @@ impl WebViewEventData {
         self.event.get_string()
     }
 
-    /// Get the URL the event is about: the page being navigated to or loaded, or the
-    /// link that asked for a new window.
+    /// Get the URL the event is about: the page being navigated to or loaded, the link
+    /// that asked for a new window, or the file to download.
     pub fn get_url(&self) -> Option<String> {
         self.read_string(ffi::wxd_WebViewEvent_GetURL)
     }
@@ -88,6 +91,16 @@ impl WebViewEventData {
         Some(unsafe { CStr::from_ptr(buf.as_ptr()).to_string_lossy().to_string() })
     }
 
+    /// Allow the action the event is about, undoing a veto. wxWidgets vetoes
+    /// [`WebViewEvent::DownloadRequested`] before sending it, so a download only goes
+    /// ahead if a handler calls this.
+    pub fn allow(&self) {
+        let event = self.event.event.0;
+        if !event.is_null() {
+            unsafe { ffi::wxd_WebViewEvent_Allow(event) }
+        }
+    }
+
     /// Get the integer value associated with the event (e.g., navigation flags, error code)
     pub fn get_int(&self) -> Option<i32> {
         self.event.get_int()
@@ -109,5 +122,6 @@ crate::implement_category_event_handlers!(WebViewEvents, WebViewEvent, WebViewEv
     ScriptMessageReceived => script_message_received, EventType::WEBVIEW_SCRIPT_MESSAGE_RECEIVED,
     ScriptResult => script_result, EventType::WEBVIEW_SCRIPT_RESULT,
     WindowCloseRequested => window_close_requested, EventType::WEBVIEW_WINDOW_CLOSE_REQUESTED,
-    BrowsingDataCleared => browsing_data_cleared, EventType::WEBVIEW_BROWSING_DATA_CLEARED
+    BrowsingDataCleared => browsing_data_cleared, EventType::WEBVIEW_BROWSING_DATA_CLEARED,
+    DownloadRequested => download_requested, EventType::WEBVIEW_DOWNLOAD_REQUESTED
 );

@@ -1,6 +1,6 @@
-const WX_SRC_URL: &str = "https://github.com/wxWidgets/wxWidgets/releases/download/v3.3.4/wxWidgets-3.3.4.zip";
-const WX_VERSION: &str = "3.3.4";
-const WX_SRC_URL_SHA256: &str = "a604fe40a59e6515eac3efe58deca38b54b7ef7f3c1df0906559bde6de1e2f58";
+const WX_SRC_URL: &str = "https://github.com/wxWidgets/wxWidgets/releases/download/v3.4.0/wxWidgets-3.4.0.zip";
+const WX_VERSION: &str = "3.4.0";
+const WX_SRC_URL_SHA256: &str = "3a2eaecd33dc7df15f7538998a63e9b628fe92f4d9c0f2314c29ea77cde9393f";
 
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>> {
     println!("Building wxdragon-sys...");
@@ -722,48 +722,48 @@ fn build_wxdragon_wrapper(
             }
         };
 
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_core-3.3"));
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu-3.3"));
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu_net-3.3"));
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_adv-3.3"));
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_gl-3.3"));
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_propgrid-3.3"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_core-3.4"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu-3.4"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu_net-3.4"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_adv-3.4"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_gl-3.4"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_propgrid-3.4"));
 
         // Conditional features for macOS
         if cfg!(feature = "aui") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_aui-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_aui-3.4"));
         }
         if cfg!(feature = "media-ctrl") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_media-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_media-3.4"));
         }
         if cfg!(feature = "webview") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_webview-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_webview-3.4"));
         }
         if cfg!(feature = "xrc") || cfg!(feature = "webview") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_html-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_html-3.4"));
         }
         if cfg!(feature = "stc") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_stc-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_stc-3.4"));
         }
         if cfg!(feature = "xrc") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_xrc-3.3"));
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu_xml-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_xrc-3.4"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu_xml-3.4"));
         }
         if cfg!(feature = "richtext") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_html-3.3"));
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu_xml-3.3"));
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_richtext-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_html-3.4"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_baseu_xml-3.4"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wx_osx_cocoau_richtext-3.4"));
         }
 
         if cfg!(feature = "wx-jpeg") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxjpeg-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxjpeg-3.4"));
         }
-        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxpng-3.3"));
+        println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxpng-3.4"));
         if cfg!(feature = "wx-tiff") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxtiff-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxtiff-3.4"));
         }
         if cfg!(feature = "wx-regex") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxregexu-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxregexu-3.4"));
         }
         println!("cargo:rustc-link-lib=expat");
         println!("cargo:rustc-link-lib=z");
@@ -787,8 +787,8 @@ fn build_wxdragon_wrapper(
 
         // Conditional STC support libraries for macOS
         if cfg!(feature = "stc") {
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxscintilla-3.3"));
-            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxlexilla-3.3"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxscintilla-3.4"));
+            println!("cargo:rustc-link-lib=static={}", resolve_wx_lib("wxlexilla-3.4"));
         }
 
         println!("cargo:rustc-link-lib=framework=AudioToolbox");
@@ -836,53 +836,53 @@ fn build_wxdragon_wrapper(
 
         if is_macos_to_windows_gnu || is_cross_linux_to_windows {
             // Cross-compilation from macOS or Linux: libraries have -Windows suffix
-            println!("cargo:rustc-link-lib=static=wx_mswu_core-3.3-Windows");
-            println!("cargo:rustc-link-lib=static=wx_mswu_adv-3.3-Windows");
-            println!("cargo:rustc-link-lib=static=wx_baseu-3.3-Windows");
-            println!("cargo:rustc-link-lib=static=wx_baseu_net-3.3-Windows");
-            println!("cargo:rustc-link-lib=static=wx_mswu_gl-3.3-Windows");
-            println!("cargo:rustc-link-lib=static=wx_mswu_propgrid-3.3-Windows");
+            println!("cargo:rustc-link-lib=static=wx_mswu_core-3.4-Windows");
+            println!("cargo:rustc-link-lib=static=wx_mswu_adv-3.4-Windows");
+            println!("cargo:rustc-link-lib=static=wx_baseu-3.4-Windows");
+            println!("cargo:rustc-link-lib=static=wx_baseu_net-3.4-Windows");
+            println!("cargo:rustc-link-lib=static=wx_mswu_gl-3.4-Windows");
+            println!("cargo:rustc-link-lib=static=wx_mswu_propgrid-3.4-Windows");
 
             // Conditional features for cross-compilation
             if cfg!(feature = "aui") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_aui-3.3-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_aui-3.4-Windows");
             }
             if cfg!(feature = "media-ctrl") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_media-3.3-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_media-3.4-Windows");
             }
             if cfg!(feature = "webview") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_webview-3.3-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_webview-3.4-Windows");
             }
             if cfg!(feature = "xrc") || cfg!(feature = "webview") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_html-3.3-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_html-3.4-Windows");
             }
             if cfg!(feature = "stc") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_stc-3.3-Windows");
-                println!("cargo:rustc-link-lib=static=wxscintilla-3.3");
-                println!("cargo:rustc-link-lib=static=wxlexilla-3.3");
+                println!("cargo:rustc-link-lib=static=wx_mswu_stc-3.4-Windows");
+                println!("cargo:rustc-link-lib=static=wxscintilla-3.4");
+                println!("cargo:rustc-link-lib=static=wxlexilla-3.4");
             }
             if cfg!(feature = "xrc") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_xrc-3.3-Windows");
-                println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.3-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_xrc-3.4-Windows");
+                println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.4-Windows");
             }
             if cfg!(feature = "richtext") {
-                println!("cargo:rustc-link-lib=static=wx_mswu_html-3.3-Windows");
-                println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.3-Windows");
-                println!("cargo:rustc-link-lib=static=wx_mswu_richtext-3.3-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_html-3.4-Windows");
+                println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.4-Windows");
+                println!("cargo:rustc-link-lib=static=wx_mswu_richtext-3.4-Windows");
             }
 
-            println!("cargo:rustc-link-lib=static=wxpng-3.3");
+            println!("cargo:rustc-link-lib=static=wxpng-3.4");
             if cfg!(feature = "wx-tiff") {
-                println!("cargo:rustc-link-lib=static=wxtiff-3.3");
+                println!("cargo:rustc-link-lib=static=wxtiff-3.4");
             }
             if cfg!(feature = "wx-jpeg") {
-                println!("cargo:rustc-link-lib=static=wxjpeg-3.3");
+                println!("cargo:rustc-link-lib=static=wxjpeg-3.4");
             }
             if cfg!(feature = "wx-regex") {
-                println!("cargo:rustc-link-lib=static=wxregexu-3.3");
+                println!("cargo:rustc-link-lib=static=wxregexu-3.4");
             }
-            println!("cargo:rustc-link-lib=static=wxzlib-3.3");
-            println!("cargo:rustc-link-lib=static=wxexpat-3.3");
+            println!("cargo:rustc-link-lib=static=wxzlib-3.4");
+            println!("cargo:rustc-link-lib=static=wxexpat-3.4");
 
             if is_macos_to_windows_gnu {
                 println!("info: Using static linking for cross-compilation from macOS to Windows GNU");
@@ -909,7 +909,7 @@ fn build_wxdragon_wrapper(
             let debug_suffix = if is_debug { "d" } else { "" };
 
             // Native MinGW (GNU) build on Windows: wxWidgets uses WIN32_MSVC_NAMING which
-            // strips the "lib" prefix (e.g., wxmsw33u_adv.a instead of libwxmsw33u_adv.a).
+            // strips the "lib" prefix (e.g., wxmsw34u_adv.a instead of libwxmsw34u_adv.a).
             // The GNU linker expects the "lib" prefix, so rename the files.
             if target_env == "gnu" {
                 for search_dir in &[
@@ -932,40 +932,40 @@ fn build_wxdragon_wrapper(
                 }
             }
 
-            println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_adv");
-            println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_core");
-            println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_gl");
-            println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_propgrid");
+            println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_adv");
+            println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_core");
+            println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_gl");
+            println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_propgrid");
 
             if cfg!(feature = "aui") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_aui");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_aui");
             }
             if cfg!(feature = "media-ctrl") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_media");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_media");
             }
             if cfg!(feature = "webview") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_webview");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_webview");
             }
             if cfg!(feature = "xrc") || cfg!(feature = "webview") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_html");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_html");
             }
             if cfg!(feature = "stc") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_stc");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_stc");
                 println!("cargo:rustc-link-lib=static=wxscintilla{debug_suffix}");
                 println!("cargo:rustc-link-lib=static=wxlexilla{debug_suffix}");
             }
             if cfg!(feature = "xrc") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_xrc");
-                println!("cargo:rustc-link-lib=static=wxbase33u{debug_suffix}_xml");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_xrc");
+                println!("cargo:rustc-link-lib=static=wxbase34u{debug_suffix}_xml");
             }
             if cfg!(feature = "richtext") {
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_html");
-                println!("cargo:rustc-link-lib=static=wxbase33u{debug_suffix}_xml");
-                println!("cargo:rustc-link-lib=static=wxmsw33u{debug_suffix}_richtext");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_html");
+                println!("cargo:rustc-link-lib=static=wxbase34u{debug_suffix}_xml");
+                println!("cargo:rustc-link-lib=static=wxmsw34u{debug_suffix}_richtext");
             }
 
-            println!("cargo:rustc-link-lib=static=wxbase33u{debug_suffix}");
-            println!("cargo:rustc-link-lib=static=wxbase33u{debug_suffix}_net");
+            println!("cargo:rustc-link-lib=static=wxbase34u{debug_suffix}");
+            println!("cargo:rustc-link-lib=static=wxbase34u{debug_suffix}_net");
             if cfg!(feature = "wx-tiff") {
                 println!("cargo:rustc-link-lib=static=wxtiff{debug_suffix}");
             }
@@ -1072,18 +1072,38 @@ fn build_wxdragon_wrapper(
             }
         }
 
-        if lib_dirs.iter().any(|dir| dir.join("libwx_gtk3u_propgrid-3.3.a").exists()) {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_propgrid-3.3");
+        // src/gtk/font.cpp calls fontconfig and PangoFT2 directly for wxFont::AddPrivateFont,
+        // which wxWidgets 3.4.0 turned on by default for GTK when cmake finds both.
+        if cmake_cache.contains("wxUSE_PRIVATE_FONTS:BOOL=ON") {
+            for pkg in ["fontconfig", "pangoft2"] {
+                match pkg_config::Config::new().probe(pkg) {
+                    Ok(found) => {
+                        for lib in found.libs {
+                            println!("cargo:rustc-link-lib={lib}");
+                        }
+                    }
+                    Err(_) => {
+                        println!(
+                            "cargo::warning=wxUSE_PRIVATE_FONTS is on but pkg-config found no '{pkg}'; \
+                             linking wxFont may fail on its symbols."
+                        );
+                    }
+                }
+            }
+        }
+
+        if lib_dirs.iter().any(|dir| dir.join("libwx_gtk3u_propgrid-3.4.a").exists()) {
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_propgrid-3.4");
         } else {
             println!(
-                "cargo::warning=Skipping wx_gtk3u_propgrid-3.3 because the archive was not found in the wxWidgets output directories"
+                "cargo::warning=Skipping wx_gtk3u_propgrid-3.4 because the archive was not found in the wxWidgets output directories"
             );
         }
-        println!("cargo:rustc-link-lib=static=wx_gtk3u_gl-3.3");
-        println!("cargo:rustc-link-lib=static=wx_gtk3u_adv-3.3");
-        println!("cargo:rustc-link-lib=static=wx_gtk3u_core-3.3");
-        println!("cargo:rustc-link-lib=static=wx_baseu-3.3");
-        println!("cargo:rustc-link-lib=static=wx_baseu_net-3.3");
+        println!("cargo:rustc-link-lib=static=wx_gtk3u_gl-3.4");
+        println!("cargo:rustc-link-lib=static=wx_gtk3u_adv-3.4");
+        println!("cargo:rustc-link-lib=static=wx_gtk3u_core-3.4");
+        println!("cargo:rustc-link-lib=static=wx_baseu-3.4");
+        println!("cargo:rustc-link-lib=static=wx_baseu_net-3.4");
         println!("cargo:rustc-link-lib=stdc++");
         // wx_gtk3u_gl's GLX and EGL backends call into the system GL libraries, and nothing here
         // propagated the `-l` for them — the same shape as libnotify and SDL2 above. It went
@@ -1112,7 +1132,7 @@ fn build_wxdragon_wrapper(
         }
 
         if cfg!(feature = "aui") {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_aui-3.3");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_aui-3.4");
         }
         if cfg!(feature = "webview") {
             // Link WebView support only when WebKitGTK is actually present.
@@ -1122,13 +1142,13 @@ fn build_wxdragon_wrapper(
                 for lib in webkit.libs {
                     println!("cargo:rustc-link-lib={lib}");
                 }
-                println!("cargo:rustc-link-lib=static=wx_gtk3u_webview-3.3");
+                println!("cargo:rustc-link-lib=static=wx_gtk3u_webview-3.4");
                 println!("info: Using webkit2gtk-4.1 for WebView support");
             } else if let Ok(webkit) = pkg_config::Config::new().probe("webkit2gtk-4.0") {
                 for lib in webkit.libs {
                     println!("cargo:rustc-link-lib={lib}");
                 }
-                println!("cargo:rustc-link-lib=static=wx_gtk3u_webview-3.3");
+                println!("cargo:rustc-link-lib=static=wx_gtk3u_webview-3.4");
                 println!("info: Using webkit2gtk-4.0 for WebView support");
             } else {
                 println!("cargo:warning=WebKitGTK not found. WebView feature may not work on Linux.");
@@ -1142,10 +1162,10 @@ fn build_wxdragon_wrapper(
             }
         }
         if cfg!(feature = "xrc") || cfg!(feature = "webview") {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_html-3.3");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_html-3.4");
         }
         if cfg!(feature = "media-ctrl") {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_media-3.3");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_media-3.4");
             // wxWidgets' GTK media backend calls into GStreamer directly
             // (gst_element_factory_make etc.), but it was never linked here, leaving that
             // symbol undefined at link time. Probe the same way the webview branch above
@@ -1162,18 +1182,18 @@ fn build_wxdragon_wrapper(
             }
         }
         if cfg!(feature = "stc") {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_stc-3.3");
-            println!("cargo:rustc-link-lib=static=wxscintilla-3.3");
-            println!("cargo:rustc-link-lib=static=wxlexilla-3.3");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_stc-3.4");
+            println!("cargo:rustc-link-lib=static=wxscintilla-3.4");
+            println!("cargo:rustc-link-lib=static=wxlexilla-3.4");
         }
         if cfg!(feature = "xrc") {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_xrc-3.3");
-            println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.3");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_xrc-3.4");
+            println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.4");
         }
         if cfg!(feature = "richtext") {
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_html-3.3");
-            println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.3");
-            println!("cargo:rustc-link-lib=static=wx_gtk3u_richtext-3.3");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_html-3.4");
+            println!("cargo:rustc-link-lib=static=wx_baseu_xml-3.4");
+            println!("cargo:rustc-link-lib=static=wx_gtk3u_richtext-3.4");
         }
     }
 

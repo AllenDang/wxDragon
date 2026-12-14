@@ -6,7 +6,7 @@ fn main() {
     SystemOptions::set_option_by_int("msw.no-manifest-check", 1);
     wxdragon::main(|_| {
         let frame = Frame::builder()
-            .with_title("wxWidgets 3.3.4 accessibility")
+            .with_title("wxWidgets 3.4.0 accessibility")
             .with_size(Size::new(560, 900))
             .build();
         wxdragon::app::set_top_window(&frame);
