@@ -177,6 +177,9 @@ impl DataViewCtrl {
     ///
     /// For CustomDataViewVirtualListModel, the Rust implementation already handles
     /// these requirements correctly in the Drop trait.
+    ///
+    /// Returns `false` without replacing the current model if the new model's
+    /// native reference count is already at its limit.
     pub fn associate_model<M: DataViewModel>(&self, model: &M) -> bool {
         // IMPORTANT: The model needs to remain valid for the lifetime of this control
         // wxWidgets doesn't fully manage the lifetime of custom models.

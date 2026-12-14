@@ -173,6 +173,7 @@ wxd_DataViewChoiceRenderer_Create(const char* varianttype, const char* choices, 
 WXD_EXPORTED wxd_DataViewRenderer_t*
 wxd_DataViewCheckIconTextRenderer_Create(const char* varianttype, int64_t mode, int64_t align);
 
+// Aborts if the model reference count cannot be incremented.
 WXD_EXPORTED void
 wxd_DataViewModel_AddRef(wxd_DataViewModel_t* model);
 WXD_EXPORTED void
@@ -180,6 +181,7 @@ wxd_DataViewModel_Release(wxd_DataViewModel_t* model);
 WXD_EXPORTED int
 wxd_DataViewModel_GetRefCount(const wxd_DataViewModel_t* model);
 
+// Returns false without changing the association if the reference count is full.
 WXD_EXPORTED bool
 wxd_DataViewCtrl_AssociateModel(wxd_Window_t* self, wxd_DataViewModel_t* model);
 

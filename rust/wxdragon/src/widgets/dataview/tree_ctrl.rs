@@ -195,6 +195,9 @@ impl DataViewTreeCtrl {
     /// Associates a data model with this DataViewTreeCtrl.
     ///
     /// Mirrors DataViewCtrl::associate_model. The model must outlive the control.
+    ///
+    /// Returns `false` without replacing the current model if the new model's
+    /// native reference count is already at its limit.
     pub fn associate_model<M: DataViewModel>(&self, model: &M) -> bool {
         let model_ptr = model.handle_ptr();
         unsafe { ffi::wxd_DataViewCtrl_AssociateModel(self.dvtc_ptr(), model_ptr) }

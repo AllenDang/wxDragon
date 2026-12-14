@@ -8,12 +8,21 @@
 #include <wx/bitmap.h>   // For wxBitmap
 #include <wx/datetime.h> // For wxDateTime
 #include <wx/variant.h>
+#include <climits>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include "../include/events/wxd_event_type_registry.h"
 
 namespace
 {
+
+#ifdef WXD_TEST_DATAVIEW_REFCOUNT_MAX
+constexpr int DataViewRefCountMax = WXD_TEST_DATAVIEW_REFCOUNT_MAX;
+static_assert(DataViewRefCountMax >= 2 && DataViewRefCountMax <= INT_MAX);
+#else
+constexpr int DataViewRefCountMax = INT_MAX;
+#endif
 
 // Map the DataView event types here and not in event.cpp to avoid
 // pulling in wxDataViewCtrl when linking statically with an application not
@@ -753,6 +762,9 @@ wxd_DataViewModel_AddRef(wxd_DataViewModel_t* model)
 {
     wxDataViewModel* m = reinterpret_cast<wxDataViewModel*>(model);
     if (m) {
+        // Clone cannot return an unretained handle or signal failure.
+        if (m->GetRefCount() >= DataViewRefCountMax)
+            std::abort();
         m->IncRef();
     }
 }
@@ -785,10 +797,21 @@ wxd_DataViewCtrl_AssociateModel(wxd_Window_t* self, wxd_DataViewModel_t* model)
     wxDataViewCtrl* ctrl = reinterpret_cast<wxDataViewCtrl*>(self);
     wxDataViewModel* m = reinterpret_cast<wxDataViewModel*>(model);
 
-    // AssociateModel returns a bool indicating success/failure, now the reference count is incremented by 1.
-    bool result = ctrl->AssociateModel(m);
+    // wxWidgets takes a reference internally, bypassing the AddRef shim.
+    if (m->GetRefCount() >= DataViewRefCountMax)
+        return false;
 
-    return result;
+    // wxWidgets releases the old model before retaining the new one. Defer
+    // destruction of the old model: Rust userdata can reenter and retain the
+    // new model, consuming the slot we just checked.
+    auto release = [](wxDataViewModel* p) { p->DecRef(); };
+    std::unique_ptr<wxDataViewModel, decltype(release)> oldModel(nullptr, release);
+    if (auto* old = ctrl->GetModel(); old && old->GetRefCount() == 1) {
+        old->IncRef();
+        oldModel.reset(old);
+    }
+
+    return ctrl->AssociateModel(m);
 }
 
 // Selection management
