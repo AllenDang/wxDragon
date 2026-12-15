@@ -389,7 +389,8 @@ if(WXD_BUILD_TESTS)
     # Includes the production shim to override only the OS data fetch, without
     # exporting test-only C ABI functions or linking duplicate shim definitions.
     add_executable(drop_target_results_test tests/drop_target_results.cpp)
-    target_include_directories(drop_target_results_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    # Not linking wxdragon, it doesn't inherit the generated headers' directory.
+    target_include_directories(drop_target_results_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${WXD_GENERATED_DIR}/include)
     target_link_libraries(drop_target_results_test PRIVATE wx::core)
     add_test(NAME drop_target_results COMMAND drop_target_results_test)
     add_executable(window_accessibility_test tests/window_accessibility.cpp)
