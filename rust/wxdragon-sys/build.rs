@@ -1,3 +1,5 @@
+mod shimgen;
+
 const WX_SRC_URL: &str = "https://github.com/wxWidgets/wxWidgets/releases/download/v3.4.0/wxWidgets-3.4.0.zip";
 const WX_VERSION: &str = "3.4.0";
 const WX_SRC_URL_SHA256: &str = "3a2eaecd33dc7df15f7538998a63e9b628fe92f4d9c0f2314c29ea77cde9393f";
