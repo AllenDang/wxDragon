@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+- **WebView**: On Windows and Linux, file downloads are now blocked unless the app allows them, following wxWidgets 3.4.0. Before, depending on the backend, the file was saved or the user was asked where to save it. Migration: bind `on_download_requested` and call `allow` on its event for each download that should go ahead.
+- **ListCtrl**: On Linux and macOS, `hit_test` and mouse events in report view now use coordinates that include the header, as on Windows, following wxWidgets 3.4.0. Migration: remove any adjustment for the header's height.
+
 ### New Features
 
+- **WebView**: Added `on_download_requested`, binding `wxEVT_WEBVIEW_DOWNLOAD_REQUESTED`, and `WebViewEventData::allow`, wrapping `wxNotifyEvent::Allow`. wxWidgets vetoes a download before sending the event, so it only goes ahead if a handler allows it. `get_url` gives the file's URL. macOS doesn't send the event.
 - **Tasks**: Added the `tasks` module, with `spawn_local` and `spawn_for`, to run futures on the GUI thread. A task may hold widgets and other values that can't cross threads between its awaits, and continues on the GUI thread when a future that finished on another thread wakes it. `spawn_for` cancels the task when its window is destroyed. It uses `async-task` and no async runtime.
 - **App**: `call_after` now takes the closure itself. Passing a `Box`ed closure, as before, still compiles.
 - **Dialogs**: Added `PreferencesEditor` and `StockPreferencesPage`, wrapping `wxPreferencesEditor`, `wxPreferencesPage` and `wxStockPreferencesPage`. An app gets the platform's own settings window: on macOS a modeless window with a toolbar of page icons that resizes to each page, on GTK a modeless dialog with tabs, and on Windows a modal dialog with tabs and OK and Cancel. A closure builds each page's window. `should_apply_changes_immediately` and `shown_modally` say whether a page should save each change as it's made.
@@ -12,6 +18,11 @@
 ### Bug Fixes
 
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
+
+### Build
+
+- **wxWidgets**: Updated the bundled wxWidgets from 3.3.4 to 3.4.0 and refreshed its SHA256 checksum. A custom `WXWIDGETS_DIR` must now hold wxWidgets 3.4.x.
+- **Linux**: Linked fontconfig and PangoFT2, which wxWidgets 3.4.0 uses for private fonts by default on GTK.
 
 ## 0.9.25
 

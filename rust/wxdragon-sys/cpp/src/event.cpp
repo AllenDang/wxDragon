@@ -1689,6 +1689,8 @@ get_wx_event_type_for_c_enum(WXDEventTypeCEnum c_enum_val)
         return wxEVT_WEBVIEW_WINDOW_CLOSE_REQUESTED;
     case WXD_EVENT_TYPE_WEBVIEW_BROWSING_DATA_CLEARED:
         return wxEVT_WEBVIEW_BROWSING_DATA_CLEARED;
+    case WXD_EVENT_TYPE_WEBVIEW_DOWNLOAD_REQUESTED:
+        return wxEVT_WEBVIEW_DOWNLOAD_REQUESTED;
 #endif
 
     // NEW: Menu event types - use actual dynamic wxWidgets constants

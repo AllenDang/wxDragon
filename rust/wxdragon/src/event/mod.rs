@@ -476,6 +476,8 @@ pub struct EventType: ffi::WXDEventTypeCEnum { // Use the generated C enum type
     const WEBVIEW_WINDOW_CLOSE_REQUESTED = ffi::WXDEventTypeCEnum_WXD_EVENT_TYPE_WEBVIEW_WINDOW_CLOSE_REQUESTED;
     #[cfg(feature = "webview")]
     const WEBVIEW_BROWSING_DATA_CLEARED = ffi::WXDEventTypeCEnum_WXD_EVENT_TYPE_WEBVIEW_BROWSING_DATA_CLEARED;
+    #[cfg(feature = "webview")]
+    const WEBVIEW_DOWNLOAD_REQUESTED = ffi::WXDEventTypeCEnum_WXD_EVENT_TYPE_WEBVIEW_DOWNLOAD_REQUESTED;
 
     // TaskBarIcon Event Types - platform-specific support
 
