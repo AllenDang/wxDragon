@@ -163,12 +163,9 @@ pub fn create_basic_tab(notebook: &Notebook, _frame: &Frame) -> BasicTabControls
     date_picker.set_tooltip("Click to choose a date.");
     let initial_selected_date = date_picker.get_value();
     let date_picker_status_label = StaticText::builder(&basic_panel)
-        .with_label(&format!(
-            "{:04}-{:02}-{:02}",
-            initial_selected_date.year(),
-            initial_selected_date.month(),
-            initial_selected_date.day()
-        ))
+        .with_label(&initial_selected_date.map_or_else(String::new, |date| {
+            format!("{:04}-{:02}-{:02}", date.year(), date.month(), date.day())
+        }))
         .build();
     let calendar_label_widget = StaticText::builder(&basic_panel).with_label("Calendar:").build();
     let calendar_ctrl = CalendarCtrl::builder(&basic_panel).build();
@@ -350,12 +347,9 @@ pub fn create_basic_tab(notebook: &Notebook, _frame: &Frame) -> BasicTabControls
     time_picker.set_tooltip("Click to choose a time.");
     let initial_time = time_picker.get_value();
     let time_picker_status_label = StaticText::builder(&basic_panel)
-        .with_label(&format!(
-            "{:02}:{:02}:{:02}",
-            initial_time.hour(),
-            initial_time.minute(),
-            initial_time.second()
-        ))
+        .with_label(&initial_time.map_or_else(String::new, |time| {
+            format!("{:02}:{:02}:{:02}", time.hour(), time.minute(), time.second())
+        }))
         .build();
     grid.add(&time_picker_label_widget, 0, label_flags, 0);
     let time_sizer = BoxSizer::builder(Orientation::Horizontal).build();
@@ -553,12 +547,9 @@ impl BasicTabControls {
         // TimePicker event
         self.time_picker.on_time_changed(move |_event| {
             let selected_time = time_picker.get_value();
-            time_picker_label.set_label(&format!(
-                "{:02}:{:02}:{:02}",
-                selected_time.hour(),
-                selected_time.minute(),
-                selected_time.second()
-            ));
+            time_picker_label.set_label(&selected_time.map_or_else(String::new, |time| {
+                format!("{:02}:{:02}:{:02}", time.hour(), time.minute(), time.second())
+            }));
             println!("Time picker value changed!");
         });
 
@@ -616,12 +607,9 @@ impl BasicTabControls {
         // DatePicker event
         self.date_picker.on_date_changed(move |_event| {
             let selected_date = date_picker.get_value();
-            date_picker_label.set_label(&format!(
-                "{:04}-{:02}-{:02}",
-                selected_date.year(),
-                selected_date.month(),
-                selected_date.day()
-            ));
+            date_picker_label.set_label(&selected_date.map_or_else(String::new, |date| {
+                format!("{:04}-{:02}-{:02}", date.year(), date.month(), date.day())
+            }));
             println!("Date picker value changed!");
         });
 

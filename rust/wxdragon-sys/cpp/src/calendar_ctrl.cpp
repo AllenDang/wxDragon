@@ -73,7 +73,7 @@ wxd_CalendarCtrl_GetDate(wxd_CalendarCtrl_t* self)
     return reinterpret_cast<wxd_DateTime_t*>(new (std::nothrow) wxDateTime(dt));
 }
 
-// Get the date from a calendar event
+// Get the date from a date event, such as a calendar or date picker event
 WXD_EXPORTED wxd_DateTime_t*
 wxd_CalendarEvent_GetDate(wxd_Event_t* event)
 {
@@ -81,11 +81,11 @@ wxd_CalendarEvent_GetDate(wxd_Event_t* event)
         return nullptr;
 
     wxEvent* wx_event = reinterpret_cast<wxEvent*>(event);
-    if (!wx_event->IsKindOf(wxCLASSINFO(wxCalendarEvent)))
+    if (!wx_event->IsKindOf(wxCLASSINFO(wxDateEvent)))
         return nullptr;
 
-    wxCalendarEvent* cal_event = static_cast<wxCalendarEvent*>(wx_event);
-    const wxDateTime& dt = cal_event->GetDate();
+    wxDateEvent* date_event = static_cast<wxDateEvent*>(wx_event);
+    const wxDateTime& dt = date_event->GetDate();
 
     if (!dt.IsValid())
         return nullptr;

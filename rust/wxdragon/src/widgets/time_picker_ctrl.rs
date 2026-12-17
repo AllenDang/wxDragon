@@ -80,14 +80,18 @@ impl TimePickerCtrl {
     }
 
     /// Gets the currently selected time.
-    /// Returns an invalid DateTime if the widget has been destroyed.
-    pub fn get_value(&self) -> DateTime {
+    /// Returns `None` if the control holds no valid time or if the widget has been destroyed.
+    pub fn get_value(&self) -> Option<DateTime> {
         let ptr = self.time_picker_ptr();
         if ptr.is_null() {
-            return DateTime::default();
+            return None;
         }
         let ffi_dt = unsafe { ffi::wxd_TimePickerCtrl_GetValue(ptr) };
-        DateTime::from(ffi_dt)
+        if ffi_dt.is_null() {
+            None
+        } else {
+            Some(DateTime::from(ffi_dt))
+        }
     }
 
     /// Sets the currently selected time.
