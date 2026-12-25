@@ -36,13 +36,13 @@ pub enum FileCtrlEvent {
 
 /// Event data for FileCtrl events
 #[derive(Debug)]
-pub struct FileCtrlEventData {
-    event: Event,
+pub struct FileCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl FileCtrlEventData {
+impl<'a> FileCtrlEventData<'a> {
     /// Create a new FileCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

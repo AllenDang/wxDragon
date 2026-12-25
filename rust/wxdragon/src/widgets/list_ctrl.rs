@@ -157,13 +157,13 @@ pub enum ListCtrlEvent {
 
 /// Event data for ListCtrl events
 #[derive(Debug)]
-pub struct ListCtrlEventData {
-    event: Event,
+pub struct ListCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl ListCtrlEventData {
+impl<'a> ListCtrlEventData<'a> {
     /// Create a new ListCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

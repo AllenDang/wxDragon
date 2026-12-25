@@ -413,16 +413,16 @@ pub enum PropertyGridEvent {
 /// # });
 /// ```
 #[derive(Debug)]
-pub struct PropertyGridEventData {
-    event: Event,
+pub struct PropertyGridEventData<'a> {
+    event: Event<'a>,
 }
 
-impl PropertyGridEventData {
+impl<'a> PropertyGridEventData<'a> {
     /// Wraps a generic wxDragon event as PropertyGrid event data.
     ///
     /// Applications normally receive this type through methods such as
     /// [`PropertyGrid::on_changed`] instead of constructing it directly.
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

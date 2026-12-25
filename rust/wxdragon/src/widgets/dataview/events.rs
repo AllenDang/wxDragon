@@ -66,16 +66,16 @@ pub enum DataViewEventType {
 
 /// Event data for a DataView event
 #[derive(Debug)]
-pub struct DataViewEvent {
+pub struct DataViewEvent<'a> {
     /// The underlying event
-    pub event: Event,
+    pub event: Event<'a>,
     /// The type of event
     pub event_type: DataViewEventType,
 }
 
-impl DataViewEvent {
+impl<'a> DataViewEvent<'a> {
     /// Create a new DataViewEvent from a generic Event
-    pub fn new(event: Event, event_type: DataViewEventType) -> Self {
+    pub fn new(event: Event<'a>, event_type: DataViewEventType) -> Self {
         Self { event, event_type }
     }
 
@@ -253,7 +253,7 @@ impl DataViewDragData {
 
 /// DataView drag-and-drop event, valid only while its handler is running.
 #[derive(Debug)]
-pub struct DataViewDragDropEvent<'a>(&'a DataViewEvent);
+pub struct DataViewDragDropEvent<'a>(&'a DataViewEvent<'a>);
 
 impl DataViewDragDropEvent<'_> {
     /// Returns the dragged item or the drop target, if any. For an insertion

@@ -237,12 +237,12 @@ pub enum ChoiceEvent {
 
 /// Event data for Choice events
 #[derive(Debug)]
-pub struct ChoiceEventData {
-    pub event: CommandEventData,
+pub struct ChoiceEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl ChoiceEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> ChoiceEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

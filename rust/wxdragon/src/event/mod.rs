@@ -6,6 +6,7 @@ use crate::window::Window;
 use std::boxed::Box;
 use std::ffi::CStr;
 use std::ffi::c_void;
+use std::marker::PhantomData;
 use wxdragon_sys as ffi;
 pub mod app_events;
 #[cfg(feature = "aui")]
@@ -609,15 +610,34 @@ impl MouseWheelAxis {
 /// Represents a wxWidgets event.
 /// This struct is a lightweight wrapper around the raw `wxd_Event_t*` pointer.
 /// It provides safe methods to access event details.
+///
+/// wxWidgets destroys the event once the handler returns, so an `Event` and the event
+/// data that holds it only live for the call to the handler: the lifetime `'a` ends
+/// with it. To keep something from the event, keep an owned value, such as an ID, a
+/// position or a string, instead of the event itself.
+///
+/// ```compile_fail
+/// use std::cell::Cell;
+/// use std::rc::Rc;
+/// use wxdragon::prelude::*;
+///
+/// fn keep_the_event(button: &Button) {
+///     let saved: Rc<Cell<Option<Event>>> = Rc::new(Cell::new(None));
+///     let s = saved.clone();
+///     // Error: the event can't outlive the call to the handler.
+///     button.on_click(move |e| s.set(Some(e.event.event)));
+/// }
+/// ```
 #[derive(Debug, Clone, Copy)] // Raw pointers are Copy
-pub struct Event(pub(crate) *mut ffi::wxd_Event_t);
+pub struct Event<'a>(pub(crate) *mut ffi::wxd_Event_t, PhantomData<&'a ()>);
 
-impl Event {
+impl Event<'_> {
     /// Creates a new Event wrapper from a raw pointer.
     /// # Safety
-    /// The pointer must be valid for the duration of use, or null for an empty event.
+    /// The pointer must be valid, or null for an empty event, for the whole of the
+    /// lifetime the caller picks for the result.
     pub(crate) unsafe fn from_ptr(ptr: *mut ffi::wxd_Event_t) -> Self {
-        Event(ptr)
+        Event(ptr, PhantomData)
     }
 
     /// Gets the raw pointer to the underlying wxWidgets event object.

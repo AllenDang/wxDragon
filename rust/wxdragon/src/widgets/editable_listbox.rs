@@ -66,13 +66,13 @@ pub enum EditableListBoxEvent {
 
 /// Event data for EditableListBox events
 #[derive(Debug)]
-pub struct EditableListBoxEventData {
-    event: Event,
+pub struct EditableListBoxEventData<'a> {
+    event: Event<'a>,
 }
 
-impl EditableListBoxEventData {
+impl<'a> EditableListBoxEventData<'a> {
     /// Create a new EditableListBoxEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

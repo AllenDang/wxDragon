@@ -30,13 +30,13 @@ pub enum TimePickerEvent {
 
 /// Event data for a TimePickerCtrl event
 #[derive(Debug)]
-pub struct TimePickerEventData {
-    event: Event,
+pub struct TimePickerEventData<'a> {
+    event: Event<'a>,
 }
 
-impl TimePickerEventData {
+impl<'a> TimePickerEventData<'a> {
     /// Create a new TimePickerEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

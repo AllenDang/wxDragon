@@ -159,13 +159,13 @@ pub enum TreeListCtrlEvent {
 
 /// Event data for TreeListCtrl events
 #[derive(Debug)]
-pub struct TreeListCtrlEventData {
-    event: Event,
+pub struct TreeListCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl TreeListCtrlEventData {
+impl<'a> TreeListCtrlEventData<'a> {
     /// Create a new TreeListCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

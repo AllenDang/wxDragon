@@ -16,13 +16,13 @@ pub enum RadioBoxEvent {
 
 /// Event data for RadioBox events
 #[derive(Debug)]
-pub struct RadioBoxEventData {
-    event: Event,
+pub struct RadioBoxEventData<'a> {
+    event: Event<'a>,
 }
 
-impl RadioBoxEventData {
+impl<'a> RadioBoxEventData<'a> {
     /// Create a new RadioBoxEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

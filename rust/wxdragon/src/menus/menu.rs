@@ -541,12 +541,12 @@ pub enum MenuEvent {
 
 /// Event data for Menu events
 #[derive(Debug)]
-pub struct MenuEventData {
-    pub event: CommandEventData,
+pub struct MenuEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl MenuEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> MenuEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

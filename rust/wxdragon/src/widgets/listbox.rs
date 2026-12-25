@@ -372,12 +372,12 @@ pub enum ListBoxEvent {
 
 /// Event data for ListBox events
 #[derive(Debug)]
-pub struct ListBoxEventData {
-    pub event: CommandEventData,
+pub struct ListBoxEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl ListBoxEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> ListBoxEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

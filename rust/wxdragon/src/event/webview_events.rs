@@ -41,12 +41,12 @@ pub enum WebViewEvent {
 
 /// Event data for WebView events
 #[derive(Debug)]
-pub struct WebViewEventData {
-    pub event: CommandEventData,
+pub struct WebViewEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl WebViewEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> WebViewEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

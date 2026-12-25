@@ -21,18 +21,18 @@ pub enum MenuEvent {
 
 /// Event data for menu events
 #[derive(Debug)]
-pub struct MenuEventData {
-    event: Event,
+pub struct MenuEventData<'a> {
+    event: Event<'a>,
 }
 
-impl MenuEventData {
+impl<'a> MenuEventData<'a> {
     /// Creates a new MenuEventData from a raw event
-    pub(crate) fn new(event: Event) -> Self {
+    pub(crate) fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 
     /// Gets the underlying event
-    pub fn event(&self) -> &Event {
+    pub fn event(&self) -> &Event<'a> {
         &self.event
     }
 
@@ -161,7 +161,7 @@ pub trait MenuEvents: crate::event::WxEvtHandler {
 }
 
 /// Convenience methods for menu event handling
-impl MenuEventData {
+impl MenuEventData<'_> {
     /// Gets a string description of the menu event type
     pub fn get_event_type_name(&self) -> &'static str {
         if let Some(event_type) = self.event.get_event_type() {

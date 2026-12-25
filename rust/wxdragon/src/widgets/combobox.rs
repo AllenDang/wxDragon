@@ -783,12 +783,12 @@ pub enum ComboBoxEvent {
 
 /// Event data for ComboBox events
 #[derive(Debug)]
-pub struct ComboBoxEventData {
-    pub event: CommandEventData,
+pub struct ComboBoxEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl ComboBoxEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> ComboBoxEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

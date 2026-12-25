@@ -241,14 +241,14 @@ pub enum SimpleBookEvent {
 
 /// Event data for a `SimpleBook::PageChanged` event.
 #[derive(Debug)]
-pub struct SimpleBookPageChangedEvent {
+pub struct SimpleBookPageChangedEvent<'a> {
     /// The base event data.
-    pub base: Event,
+    pub base: Event<'a>,
 }
 
-impl SimpleBookPageChangedEvent {
+impl<'a> SimpleBookPageChangedEvent<'a> {
     /// Creates new `SimpleBookPageChangedEvent` from a base `Event`.
-    pub fn new(base_event: Event) -> Self {
+    pub fn new(base_event: Event<'a>) -> Self {
         Self { base: base_event }
     }
 
