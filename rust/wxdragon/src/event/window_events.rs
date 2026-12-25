@@ -43,6 +43,10 @@ pub enum WindowEvent {
     SetFocus,  // Now implemented in C++ layer
     KillFocus, // Now implemented in C++ layer
     Activate,  // Now implemented in C++ layer
+    /// Sent by `init_dialog`, which a dialog calls as it's shown and macOS's preferences window
+    /// calls on a page as it's built and each time the window comes to the front, so the page can
+    /// show the current settings. Its default handler calls `TransferDataToWindow`.
+    InitDialog,
 
     // Misc events
     Idle,
@@ -405,6 +409,7 @@ crate::implement_window_category_event_handlers!(
     SetFocus => set_focus, EventType::SET_FOCUS,
     KillFocus => kill_focus, EventType::KILL_FOCUS,
     Activate => activate, EventType::ACTIVATE,
+    InitDialog => init_dialog, EventType::INIT_DIALOG,
     Idle => idle, EventType::IDLE,
     Close => close, EventType::CLOSE_WINDOW,
     EndSession => end_session, EventType::END_SESSION,
