@@ -79,13 +79,25 @@ wxd_ListBox_Clear(wxd_ListBox_t* listbox)
     }
 }
 
+// GetSelection asserts on a multiple-selection listbox on Windows and GTK, so take the
+// first of its selections there.
+static int
+first_selection(const wxListBox* lb)
+{
+    if (!lb->HasMultipleSelection())
+        return lb->GetSelection();
+    wxArrayInt selections;
+    lb->GetSelections(selections);
+    return selections.IsEmpty() ? wxNOT_FOUND : selections[0];
+}
+
 WXD_EXPORTED int
 wxd_ListBox_GetSelection(wxd_ListBox_t* listbox)
 {
     wxListBox* lb = (wxListBox*)listbox;
     if (!lb)
         return wxNOT_FOUND;
-    return lb->GetSelection();
+    return first_selection(lb);
 }
 
 WXD_EXPORTED int
@@ -94,8 +106,46 @@ wxd_ListBox_GetStringSelection(wxd_ListBox_t* listbox, char* buffer, size_t buff
     if (!listbox)
         return -1;
     wxListBox* lb = (wxListBox*)listbox;
-    wxString selection = lb->GetStringSelection();
-    return (int)wxd_cpp_utils::copy_wxstring_to_buffer(selection, buffer, buffer_len);
+    int selection = first_selection(lb);
+    if (selection == wxNOT_FOUND)
+        return -1;
+    return (int)wxd_cpp_utils::copy_wxstring_to_buffer(lb->GetString(selection), buffer, buffer_len);
+}
+
+WXD_EXPORTED int
+wxd_ListBox_GetSelections(wxd_ListBox_t* listbox, int* buffer, int buffer_len)
+{
+    wxListBox* lb = (wxListBox*)listbox;
+    if (!lb)
+        return 0;
+    wxArrayInt selections;
+    lb->GetSelections(selections);
+    int count = static_cast<int>(selections.GetCount());
+    if (buffer && buffer_len > 0) {
+        int copy_count = (count < buffer_len) ? count : buffer_len;
+        for (int i = 0; i < copy_count; i++) {
+            buffer[i] = selections[i];
+        }
+    }
+    return count;
+}
+
+WXD_EXPORTED bool
+wxd_ListBox_IsSelected(wxd_ListBox_t* listbox, int index)
+{
+    wxListBox* lb = (wxListBox*)listbox;
+    if (!lb)
+        return false;
+    return lb->IsSelected(index);
+}
+
+WXD_EXPORTED void
+wxd_ListBox_DeselectAll(wxd_ListBox_t* listbox)
+{
+    wxListBox* lb = (wxListBox*)listbox;
+    if (lb) {
+        lb->DeselectAll();
+    }
 }
 
 WXD_EXPORTED void
