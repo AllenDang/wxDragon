@@ -99,6 +99,43 @@ wxd_Choice_GetCount(wxd_Choice_t* choice)
     return ch->GetCount();
 }
 
+WXD_EXPORTED void
+wxd_Choice_Delete(wxd_Choice_t* choice, int index)
+{
+    wxChoice* ch = (wxChoice*)choice;
+    // wxWidgets asserts on an index out of range.
+    if (ch && index >= 0 && (unsigned int)index < ch->GetCount()) {
+        ch->Delete((unsigned int)index);
+    }
+}
+
+WXD_EXPORTED int
+wxd_Choice_FindString(wxd_Choice_t* choice, const char* text, bool case_sensitive)
+{
+    wxChoice* ch = (wxChoice*)choice;
+    if (!ch || !text)
+        return wxNOT_FOUND;
+    return ch->FindString(wxString::FromUTF8(text), case_sensitive);
+}
+
+WXD_EXPORTED void
+wxd_Choice_SetString(wxd_Choice_t* choice, int index, const char* text)
+{
+    wxChoice* ch = (wxChoice*)choice;
+    if (ch && text && index >= 0 && (unsigned int)index < ch->GetCount()) {
+        ch->SetString((unsigned int)index, wxString::FromUTF8(text));
+    }
+}
+
+WXD_EXPORTED bool
+wxd_Choice_SetStringSelection(wxd_Choice_t* choice, const char* text)
+{
+    wxChoice* ch = (wxChoice*)choice;
+    if (!ch || !text)
+        return false;
+    return ch->SetStringSelection(wxString::FromUTF8(text));
+}
+
 // Note: No explicit Destroy function needed. Choice is a child control,
 // destroyed when its parent window is destroyed.
 

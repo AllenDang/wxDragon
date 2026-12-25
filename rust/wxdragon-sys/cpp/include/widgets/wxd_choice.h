@@ -26,5 +26,15 @@ wxd_Choice_GetString(wxd_Choice_t* choice, int index, char* buffer, size_t buffe
 
 WXD_EXPORTED unsigned int
 wxd_Choice_GetCount(wxd_Choice_t* choice);
+WXD_EXPORTED void
+wxd_Choice_Delete(wxd_Choice_t* choice, int index);
+// Returns the index of the first item with this text, or -1.
+WXD_EXPORTED int
+wxd_Choice_FindString(wxd_Choice_t* choice, const char* text, bool case_sensitive);
+WXD_EXPORTED void
+wxd_Choice_SetString(wxd_Choice_t* choice, int index, const char* text);
+// Returns false if no item has this text.
+WXD_EXPORTED bool
+wxd_Choice_SetStringSelection(wxd_Choice_t* choice, const char* text);
 
 #endif // WXD_CHOICE_H
