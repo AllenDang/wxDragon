@@ -75,7 +75,12 @@ wxd_Treebook_GetPageCount(wxd_Treebook_t* self)
 WXD_EXPORTED wxd_Window_t*
 wxd_Treebook_GetPage(wxd_Treebook_t* self, size_t n)
 {
-    return (wxd_Window_t*)((wxTreebook*)self)->GetPage(n);
+    wxTreebook* treebook = (wxTreebook*)self;
+    // wxBookCtrlBase::GetPage throws std::out_of_range for a page that doesn't exist, and
+    // an exception must not leave this function for Rust.
+    if (!treebook || n >= treebook->GetPageCount())
+        return nullptr;
+    return (wxd_Window_t*)treebook->GetPage(n);
 }
 
 // Wrapper for wxBookCtrlBase::GetSelection()
