@@ -141,6 +141,11 @@ name = "virtual_list_images"
 harness = false
 
 [[test]]
+name = "tree_insert_bounds"
+# Cocoa must initialize on the OS main thread, not a Cargo test worker.
+harness = false
+
+[[test]]
 name = "aui_notebook_events"
 required-features = ["aui"]
 harness = false
