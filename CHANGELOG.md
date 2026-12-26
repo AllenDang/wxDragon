@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **MultiChoiceDialog**: `get_selections` no longer writes past the end of its buffer when more than 1000 items are selected. It passed a fixed array of 1000 indices and the C++ layer copied every selection into it. It now asks how many selections there are first.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build

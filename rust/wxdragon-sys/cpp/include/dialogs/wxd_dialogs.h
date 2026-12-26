@@ -337,9 +337,11 @@ wxd_MultiChoiceDialog_Create(const wxd_Window_t* parent, const char* message, co
                              const wxd_ArrayString_t* choices, wxd_Style_t style, int x, int y,
                              int width, int height);
 
-WXD_EXPORTED void
+// Copies at most `capacity` of the selected indices to `selections` and returns how many
+// there are, so a caller can ask for the number with no buffer first.
+WXD_EXPORTED int
 wxd_MultiChoiceDialog_GetSelections(const wxd_MultiChoiceDialog_t* self, int* selections,
-                                    int* count);
+                                    int capacity);
 
 WXD_EXPORTED void
 wxd_MultiChoiceDialog_SetSelections(wxd_MultiChoiceDialog_t* self, const int* selections,
