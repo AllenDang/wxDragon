@@ -227,7 +227,17 @@ wxd_ComboBox_GetRange(wxd_ComboBox_t* combo, wxd_Long_t from, wxd_Long_t to, cha
     if (!combo)
         return -1;
     wxComboBox* cb = (wxComboBox*)combo;
-    wxString range = cb->GetRange(static_cast<long>(from), static_cast<long>(to));
+    // wxTextEntryBase::GetRange gives an empty string for a range that ends past the text,
+    // but takes a substring from a negative start, which throws std::out_of_range, and an
+    // exception must not leave this function for Rust.
+    // A position that doesn't fit the `long` wxWidgets takes, which is narrower on Windows,
+    // isn't within the text either, and must not be cut down to one that is.
+    const long wx_from = static_cast<long>(from);
+    const long wx_to = static_cast<long>(to);
+    wxString range;
+    if (from >= 0 && wx_from == from && wx_to == to) {
+        range = cb->GetRange(wx_from, wx_to);
+    }
     return (int)wxd_cpp_utils::copy_wxstring_to_buffer(range, buffer, buffer_len);
 }
 
