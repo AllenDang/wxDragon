@@ -30,11 +30,15 @@
 //! - `string` is a `const char*` converted with `wxString::FromUTF8` (null reads as "").
 //! - `string? name = EXPR` falls back to the C++ expression `EXPR` when null.
 //! - `Point` and `Size` are `wxd_Point`/`wxd_Size` converted to `wxPoint`/`wxSize`.
+//! - `Colour` is a `wxd_Colour_t` converted to `wxColour`.
 //! - `Window` is a `wxd_Window_t*` handle; a null handle makes the function return early.
 //!
-//! Return types are the pass-through types, `void`, `Point`, `Size` and `string`. A
-//! `string` return becomes an `int` result plus trailing `char* buffer, size_t buffer_len`
-//! parameters, filled by `wxd_cpp_utils::copy_wxstring_to_buffer` (-1 for a null handle).
+//! Return types are the pass-through types, `void`, `Point`, `Size`, `Colour`, `string` and
+//! `owned_string`. A `string` return becomes an `int` result plus trailing
+//! `char* buffer, size_t buffer_len` parameters, filled by
+//! `wxd_cpp_utils::copy_wxstring_to_buffer` (-1 for a null handle). An `owned_string` return
+//! is a `strdup` copy that the caller frees with `wxd_FreeCString` (null for a null handle);
+//! it exists for functions that already use that convention, and `string` is preferred.
 //!
 //! In a `=> EXPR` override, `self` is the typed wxWidgets pointer and each parameter name
 //! refers to its converted value. For `create`, `EXPR` is the `new` expression.
@@ -172,8 +176,11 @@ enum Type {
     Plain(String),
     String,
     OptString,
+    /// A returned `strdup` copy, freed by the caller with `wxd_FreeCString`.
+    OwnedString,
     Point,
     Size,
+    Colour,
     /// A handle to another wrapped object: (`wxd_X_t` name, wxWidgets class).
     Handle(String, String),
 }
@@ -189,8 +196,10 @@ fn parse_type(word: &str) -> Option<Type> {
         "Style" => plain("wxd_Style_t"),
         "string" => Some(Type::String),
         "string?" => Some(Type::OptString),
+        "owned_string" => Some(Type::OwnedString),
         "Point" => Some(Type::Point),
         "Size" => Some(Type::Size),
+        "Colour" => Some(Type::Colour),
         "Window" => Some(Type::Handle("Window".into(), "wxWindow".into())),
         _ => None,
     }
@@ -202,9 +211,10 @@ impl Type {
         match self {
             Type::Void => "void".into(),
             Type::Plain(c) => c.clone(),
-            Type::String | Type::OptString => "const char*".into(),
+            Type::String | Type::OptString | Type::OwnedString => "const char*".into(),
             Type::Point => "wxd_Point".into(),
             Type::Size => "wxd_Size".into(),
+            Type::Colour => "wxd_Colour_t".into(),
             Type::Handle(name, _) => format!("wxd_{name}_t*"),
         }
     }
@@ -216,8 +226,10 @@ impl Type {
             Type::Plain(c) if c == "bool" => Some("false"),
             Type::Plain(_) => Some("0"),
             Type::String => Some("-1"),
+            Type::OwnedString => Some("nullptr"),
             Type::Point => Some("wxd_Point{0, 0}"),
             Type::Size => Some("wxd_Size{0, 0}"),
+            Type::Colour => Some("wxd_Colour_t{0, 0, 0, 0}"),
             Type::Handle(..) => Some("nullptr"),
             Type::OptString => None,
         }
@@ -259,24 +271,25 @@ fn func_context(class: &Class, f: &Func) -> Result<Value> {
         format!("{constness}{}", class.wx_class)
     });
 
-    let conversions: Vec<String> = f
-        .params
-        .iter()
-        .filter_map(|p| {
-            let n = &p.name;
-            Some(match &p.ty {
-                Type::Plain(_) | Type::Void => return None,
-                Type::String => format!("wxString {n} = wxString::FromUTF8({n}_in ? {n}_in : \"\");"),
-                Type::OptString => format!(
-                    "wxString {n} = {n}_in ? wxString::FromUTF8({n}_in) : wxString({});",
-                    p.fallback.as_deref().unwrap()
-                ),
-                Type::Point => format!("wxPoint {n}({n}_in.x, {n}_in.y);"),
-                Type::Size => format!("wxSize {n}({n}_in.width, {n}_in.height);"),
-                Type::Handle(_, wx) => format!("{wx}* {n} = reinterpret_cast<{wx}*>({n}_in);"),
-            })
-        })
-        .collect();
+    let mut conversions = Vec::new();
+    for p in &f.params {
+        let n = &p.name;
+        conversions.push(match &p.ty {
+            Type::Plain(_) => continue,
+            Type::String => format!("wxString {n} = wxString::FromUTF8({n}_in ? {n}_in : \"\");"),
+            Type::OptString => format!(
+                "wxString {n} = {n}_in ? wxString::FromUTF8({n}_in) : wxString({});",
+                p.fallback.as_deref().unwrap()
+            ),
+            Type::Point => format!("wxPoint {n}({n}_in.x, {n}_in.y);"),
+            Type::Size => format!("wxSize {n}({n}_in.width, {n}_in.height);"),
+            Type::Colour => format!("wxColour {n}({n}_in.r, {n}_in.g, {n}_in.b, {n}_in.a);"),
+            Type::Handle(_, wx) => format!("{wx}* {n} = reinterpret_cast<{wx}*>({n}_in);"),
+            Type::Void | Type::OwnedString => {
+                return Err(format!("{}: unsupported parameter type for `{n}`", f.name));
+            }
+        });
+    }
 
     let args = f.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
     let call = match (&f.call, &f.ret) {
@@ -295,9 +308,19 @@ fn func_context(class: &Class, f: &Func) -> Result<Value> {
             format!("wxPoint result = {call};"),
             "return wxd_Point{result.x, result.y};".to_string(),
         ],
+        // The string must outlive the buffer, which can point into it in UTF-8 builds.
+        Some(Type::OwnedString) => vec![
+            format!("wxString result = {call};"),
+            "wxScopedCharBuffer utf8 = result.ToUTF8();".to_string(),
+            "return strdup(utf8.data() ? utf8.data() : \"\");".to_string(),
+        ],
         Some(Type::Size) => vec![
             format!("wxSize result = {call};"),
             "return wxd_Size{result.GetWidth(), result.GetHeight()};".to_string(),
+        ],
+        Some(Type::Colour) => vec![
+            format!("wxColour result = {call};"),
+            "return wxd_Colour_t{result.Red(), result.Green(), result.Blue(), result.Alpha()};".to_string(),
         ],
         Some(Type::Handle(..)) | Some(Type::OptString) => {
             return Err(format!("{}: unsupported return type", f.name));
