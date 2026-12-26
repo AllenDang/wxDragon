@@ -173,19 +173,17 @@ impl Cursor {
     /// Creates a cursor from raw bitmap data.
     ///
     /// # Arguments
-    /// * `bits` - Raw bitmap data (1 bit per pixel)
+    /// * `bits` - Raw bitmap data in XBM layout: 1 bit per pixel, each row starting on a new byte
     /// * `width` - Width of the cursor in pixels
     /// * `height` - Height of the cursor in pixels
     /// * `hotspot_x` - X coordinate of the cursor hotspot
     /// * `hotspot_y` - Y coordinate of the cursor hotspot
-    /// * `mask_bits` - Optional mask data (1 bit per pixel for transparency)
+    /// * `mask_bits` - Optional mask data (1 bit per pixel for transparency), in the same layout
     ///
     /// # Returns
-    /// A new `Cursor` instance, or `None` if creation failed
-    ///
-    /// # Safety
-    /// The `bits` slice must contain at least `(width * height + 7) / 8` bytes.
-    /// If `mask_bits` is provided, it must also contain the same amount of data.
+    /// A new `Cursor` instance, or `None` if creation failed, or if `bits` or `mask_bits`
+    /// holds fewer than `(width + 7) / 8 * height` bytes, the size of a bitmap whose rows
+    /// each start on a new byte.
     pub fn from_data(
         bits: &[u8],
         width: i32,
@@ -198,7 +196,7 @@ impl Cursor {
             return None;
         }
 
-        let expected_size = ((width * height + 7) / 8) as usize;
+        let expected_size = xbm_len(width, height)?;
         if bits.len() < expected_size {
             return None;
         }
@@ -433,5 +431,47 @@ impl BusyCursor {
 impl Drop for BusyCursor {
     fn drop(&mut self) {
         end_busy_cursor();
+    }
+}
+
+/// The number of bytes wxWidgets reads for a bitmap of 1 bit per pixel of this size, or `None`
+/// if the size isn't positive or is more than a `usize` holds. Each row starts on a new byte,
+/// so a row of 9 pixels takes 2 bytes.
+fn xbm_len(width: i32, height: i32) -> Option<usize> {
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    let bytes_per_row = usize::try_from(width).ok()?.div_ceil(8);
+    bytes_per_row.checked_mul(usize::try_from(height).ok()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cursor, xbm_len};
+
+    #[test]
+    fn xbm_len_gives_each_row_whole_bytes() {
+        assert_eq!(xbm_len(8, 1), Some(1));
+        assert_eq!(xbm_len(9, 1), Some(2));
+        assert_eq!(xbm_len(16, 16), Some(32));
+        // Not (10 * 10 + 7) / 8 = 13: each of the 10 rows takes 2 bytes.
+        assert_eq!(xbm_len(10, 10), Some(20));
+        assert_eq!(xbm_len(1, 5), Some(5));
+        assert_eq!(xbm_len(0, 5), None);
+        assert_eq!(xbm_len(5, -1), None);
+        #[cfg(target_pointer_width = "32")]
+        assert_eq!(xbm_len(i32::MAX, i32::MAX), None);
+    }
+
+    #[test]
+    fn data_shorter_than_wxwidgets_reads_is_refused() {
+        // 13 bytes used to be accepted for 10 by 10 pixels, of which wxWidgets reads 20.
+        assert!(Cursor::from_data(&[0; 13], 10, 10, 0, 0, None).is_none());
+        assert!(Cursor::from_data(&[0; 19], 10, 10, 0, 0, None).is_none());
+        // A mask is read the same way.
+        assert!(Cursor::from_data(&[0; 20], 10, 10, 0, 0, Some(&[0; 13])).is_none());
+        // Sizes whose pixel count overflowed an `i32`.
+        assert!(Cursor::from_data(&[0; 8], 65536, 65536, 0, 0, None).is_none());
+        assert!(Cursor::from_data(&[], 0, 10, 0, 0, None).is_none());
     }
 }
