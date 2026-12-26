@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **AUI**: `AuiManager`'s event methods, such as `on_pane_close` and `on_render`, no longer corrupt memory or crash. They bound the handler on wxDragon's own wrapper around the `wxAuiManager` as if it were an event handler. They now bind it on the managed window, where wxWidgets sends a manager's events first.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build

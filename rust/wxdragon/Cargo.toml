@@ -145,6 +145,11 @@ name = "aui_notebook_events"
 required-features = ["aui"]
 harness = false
 
+[[test]]
+name = "aui_manager_events"
+required-features = ["aui"]
+harness = false
+
 [[example]]
 name = "dataview_dnd_toolbar"
 required-features = ["aui"]
