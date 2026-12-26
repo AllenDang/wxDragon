@@ -64,6 +64,9 @@ wxd_MessageDialog_SetYesNoLabels(wxd_MessageDialog_t* self, const char* yes, con
 WXD_EXPORTED void
 wxd_MessageDialog_SetOKCancelLabels(wxd_MessageDialog_t* self, const char* ok, const char* cancel);
 
+WXD_EXPORTED void
+wxd_MessageDialog_SetExtendedMessage(wxd_MessageDialog_t* self, const char* message);
+
 // --- FileDialog ---
 
 WXD_EXPORTED wxd_FileDialog_t*

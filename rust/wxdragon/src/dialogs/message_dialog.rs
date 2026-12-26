@@ -79,6 +79,14 @@ impl MessageDialog {
         }
     }
 
+    /// Adds a second, less prominent message below the main one. Must be called before `show_modal()`.
+    pub fn set_extended_message(&self, message: &str) {
+        let c_message = CString::new(message).expect("CString::new failed for extended message");
+        unsafe {
+            ffi::wxd_MessageDialog_SetExtendedMessage(self.as_ptr(), c_message.as_ptr());
+        }
+    }
+
     pub fn as_ptr(&self) -> MessageDialogPtr {
         self.dialog_base.as_ptr() as MessageDialogPtr
     }

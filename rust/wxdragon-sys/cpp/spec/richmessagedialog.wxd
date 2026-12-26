@@ -1,0 +1,12 @@
+include wx/richmsgdlg.h
+
+class RichMessageDialog : wxRichMessageDialog
+    create(Window parent, string message, string caption, Style style)
+    void SetYesNoLabels(string yes, string no)
+    void SetOKCancelLabels(string ok, string cancel)
+    void SetExtendedMessage(string message)
+    void ShowCheckBox(string label, bool checked)
+    bool IsCheckBoxChecked() const
+    void ShowDetailedText(string text)
+    void SetFooterText(string text)
+    void SetFooterIcon(int icon)
