@@ -55,11 +55,16 @@ impl CheckBox {
     }
 
     /// Returns `true` if the checkbox is checked, `false` otherwise.
+    /// A three-state checkbox in the undetermined state isn't checked.
     /// Returns `false` if the widget has been destroyed.
     pub fn is_checked(&self) -> bool {
         let ptr = self.widget_ptr();
         if ptr.is_null() {
             return false;
+        }
+        // wxCheckBox::IsChecked asserts on a three-state checkbox.
+        if self.is_three_state() {
+            return self.get_three_state_value() == CheckBoxState::Checked;
         }
         unsafe { ffi::wxd_CheckBox_IsChecked(ptr) }
     }
@@ -83,9 +88,80 @@ impl CheckBox {
         self.is_checked()
     }
 
+    /// Returns the state of a three-state checkbox: checked, unchecked or undetermined.
+    /// A two-state checkbox is only ever checked or unchecked.
+    /// Returns `Unchecked` if the widget has been destroyed.
+    pub fn get_three_state_value(&self) -> CheckBoxState {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() {
+            return CheckBoxState::Unchecked;
+        }
+        CheckBoxState::from_raw(unsafe { ffi::wxd_CheckBox_Get3StateValue(ptr) })
+    }
+
+    /// Sets the state of a three-state checkbox. Like wxWidgets, a two-state checkbox
+    /// is unchecked when given `Undetermined`.
+    /// No-op if the widget has been destroyed.
+    pub fn set_three_state_value(&self, state: CheckBoxState) {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        // wxWidgets asserts before unchecking a two-state checkbox given the third state.
+        let state = if state == CheckBoxState::Undetermined && !self.is_three_state() {
+            CheckBoxState::Unchecked
+        } else {
+            state
+        };
+        unsafe { ffi::wxd_CheckBox_Set3StateValue(ptr, state as i32) }
+    }
+
+    /// Returns `true` if the checkbox has the `ThreeState` style.
+    /// Returns `false` if the widget has been destroyed.
+    pub fn is_three_state(&self) -> bool {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() {
+            return false;
+        }
+        unsafe { ffi::wxd_CheckBox_Is3State(ptr) }
+    }
+
+    /// Returns `true` if the user can set the checkbox to the undetermined state by
+    /// clicking it, which the `AllowUserThirdState` style allows.
+    /// Returns `false` if the widget has been destroyed.
+    pub fn is_third_state_allowed_for_user(&self) -> bool {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() {
+            return false;
+        }
+        unsafe { ffi::wxd_CheckBox_Is3rdStateAllowedForUser(ptr) }
+    }
+
     /// Returns the underlying WindowHandle for this checkbox.
     pub fn window_handle(&self) -> WindowHandle {
         self.handle
+    }
+}
+
+/// The state of a checkbox, wrapping `wxCheckBoxState`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(i32)]
+pub enum CheckBoxState {
+    /// Not checked (`wxCHK_UNCHECKED`).
+    Unchecked = 0,
+    /// Checked (`wxCHK_CHECKED`).
+    Checked = 1,
+    /// Neither checked nor unchecked, only for a three-state checkbox (`wxCHK_UNDETERMINED`).
+    Undetermined = 2,
+}
+
+impl CheckBoxState {
+    fn from_raw(value: i32) -> Self {
+        match value {
+            1 => CheckBoxState::Checked,
+            2 => CheckBoxState::Undetermined,
+            _ => CheckBoxState::Unchecked,
+        }
     }
 }
 

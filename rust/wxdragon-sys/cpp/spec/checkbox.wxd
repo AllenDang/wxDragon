@@ -4,3 +4,8 @@ class CheckBox : wxCheckBox
     create(Window parent, Id id, string label, Point pos, Size size, Style style)
     bool IsChecked()
     void SetValue(bool value)
+    # wxCheckBoxState is wxCHK_UNCHECKED (0), wxCHK_CHECKED (1) or wxCHK_UNDETERMINED (2)
+    int Get3StateValue() const => static_cast<int>(self->Get3StateValue())
+    void Set3StateValue(int state) => self->Set3StateValue(static_cast<wxCheckBoxState>(state))
+    bool Is3State() const
+    bool Is3rdStateAllowedForUser() const
