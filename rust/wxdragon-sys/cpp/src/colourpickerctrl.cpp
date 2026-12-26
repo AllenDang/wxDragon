@@ -69,14 +69,12 @@ wxd_ColourPickerEvent_GetColour(wxd_Event_t* event_ptr)
     if (!event_ptr) {
         return { 0, 0, 0, 0 }; // Default/invalid
     }
-    // Cast the opaque wxd_Event_t* (which is like void* here) to wxEvent* using reinterpret_cast,
-    // then static_cast to wxColourPickerEvent*.
+    // A handler can be given any event, so check that this one is a wxColourPickerEvent
+    // before reading a colour from it.
     wxEvent* base_event = reinterpret_cast<wxEvent*>(event_ptr);
-    wxColourPickerEvent* colour_event = static_cast<wxColourPickerEvent*>(base_event);
+    wxColourPickerEvent* colour_event = dynamic_cast<wxColourPickerEvent*>(base_event);
 
     if (!colour_event) {
-        // This could happen if base_event was not actually a wxColourPickerEvent.
-        // Proper error handling or logging would be good here.
         return { 0, 0, 0, 0 };
     }
     return to_wxd(colour_event->GetColour());
