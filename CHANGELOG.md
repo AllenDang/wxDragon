@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **Bitmap**: `from_rgba` and `new` no longer overflow working out the size of the pixel data. For a bitmap of 2^30 pixels or more, such as 32768 by 32768, a debug build panicked and a release build wrapped the size round, so that `from_rgba` accepted a slice far shorter than the C++ layer then read. Both now give `None` for a size they can't handle.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build
