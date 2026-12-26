@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **Events**: A handler's captures are no longer freed while it is still running when its window is deleted under it. `destroy` on a child window waits for the next turn of the event loop, so a handler that destroyed its window and then showed a modal dialog, a popup menu or anything else with its own event loop had the window deleted inside that loop, and came back to freed captures. They are now dropped once the handler has returned.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build
