@@ -174,7 +174,7 @@ impl ArtProvider {
             Err(_) => return None, // Should not happen with enum
         };
 
-        let ffi_size = size.map_or_else(|| ffi::wxd_Size { width: -1, height: -1 }, |s| s.into());
+        let ffi_size = size.map_or(ffi::wxd_Size { width: -1, height: -1 }, |s| s.into());
 
         let bitmap_ptr = unsafe { ffi::wxd_ArtProvider_GetBitmap(c_id.as_ptr(), c_client.as_ptr(), ffi_size) };
 
@@ -207,7 +207,7 @@ impl ArtProvider {
             Err(_) => return None,
         };
 
-        let ffi_size = size.map_or_else(|| ffi::wxd_Size { width: -1, height: -1 }, |s| s.into());
+        let ffi_size = size.map_or(ffi::wxd_Size { width: -1, height: -1 }, |s| s.into());
 
         let bundle_ptr = unsafe { ffi::wxd_ArtProvider_GetBitmapBundle(c_id.as_ptr(), c_client.as_ptr(), ffi_size) };
 
