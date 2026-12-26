@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **DataView**: `DataViewListModel` and `DataViewListCtrl` now refuse a row or a column that doesn't exist, instead of reading or writing outside the list. `wxDataViewListStore` uses both as indices without checking them, so `DataViewListModel::new().get_value(5, 5)` crashed. This covers getting and setting values, inserting and deleting rows, selection by row and item data. `DataViewListModel::set_value` also wrote to the wrong row, or outside the list, once a row had been inserted or deleted, and a model that got a column after its first row could no longer be given rows.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build
