@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **Notebook, SimpleBook**: `get_page` now gives `None` for an index with no page, as documented, instead of aborting the program. wxWidgets throws a C++ exception for such an index, and the exception left the C++ layer for Rust. An empty notebook's `get_page(0)` was enough. `AuiNotebook::get_page` no longer fails wxWidgets' assertion for one either.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build

@@ -175,7 +175,9 @@ WXD_EXPORTED wxd_Window_t*
 wxd_Notebook_GetPage(wxd_Notebook_t* self, size_t n)
 {
     wxNotebook* notebook = reinterpret_cast<wxNotebook*>(self);
-    if (!notebook)
+    // wxBookCtrlBase::GetPage throws std::out_of_range for a page that doesn't exist, and
+    // an exception must not leave this function for Rust.
+    if (!notebook || n >= notebook->GetPageCount())
         return nullptr;
     wxWindow* page = notebook->GetPage(n);
     return reinterpret_cast<wxd_Window_t*>(page);
