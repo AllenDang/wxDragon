@@ -25,6 +25,14 @@ wxd_ListBox_GetSelection(wxd_ListBox_t* listbox);
 WXD_EXPORTED int
 wxd_ListBox_GetStringSelection(wxd_ListBox_t* listbox, char* buffer, size_t buffer_len);
 
+// Returns the number of selected items, writing up to buffer_len of their indices to buffer.
+WXD_EXPORTED int
+wxd_ListBox_GetSelections(wxd_ListBox_t* listbox, int* buffer, int buffer_len);
+WXD_EXPORTED bool
+wxd_ListBox_IsSelected(wxd_ListBox_t* listbox, int index);
+WXD_EXPORTED void
+wxd_ListBox_DeselectAll(wxd_ListBox_t* listbox);
+
 WXD_EXPORTED void
 wxd_ListBox_SetSelection(wxd_ListBox_t* listbox, int index, bool select);
 WXD_EXPORTED void
