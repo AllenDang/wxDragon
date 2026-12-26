@@ -60,13 +60,13 @@ pub enum MediaCtrlEvent {
 
 /// Event data for MediaCtrl events
 #[derive(Debug)]
-pub struct MediaCtrlEventData {
-    event: Event,
+pub struct MediaCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl MediaCtrlEventData {
+impl<'a> MediaCtrlEventData<'a> {
     /// Create a new MediaCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

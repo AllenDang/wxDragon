@@ -36,12 +36,12 @@ pub enum TreeEvent {
 
 /// Event data for tree events
 #[derive(Debug)]
-pub struct TreeEventData {
-    pub event: Event,
+pub struct TreeEventData<'a> {
+    pub event: Event<'a>,
 }
 
-impl TreeEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> TreeEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

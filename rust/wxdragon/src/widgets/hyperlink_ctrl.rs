@@ -34,13 +34,13 @@ pub enum HyperlinkCtrlEvent {
 
 /// Event data for HyperlinkCtrl events
 #[derive(Debug)]
-pub struct HyperlinkCtrlEventData {
-    event: Event,
+pub struct HyperlinkCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl HyperlinkCtrlEventData {
+impl<'a> HyperlinkCtrlEventData<'a> {
     /// Create a new HyperlinkCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

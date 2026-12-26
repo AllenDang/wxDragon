@@ -14,12 +14,12 @@ pub enum ButtonEvent {
 
 /// Event data for button events
 #[derive(Debug)]
-pub struct ButtonEventData {
-    pub event: CommandEventData,
+pub struct ButtonEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl ButtonEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> ButtonEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

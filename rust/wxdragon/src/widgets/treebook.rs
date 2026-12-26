@@ -37,13 +37,13 @@ pub enum TreebookEvent {
 
 /// Event data for Treebook page changed/changing events
 #[derive(Debug)]
-pub struct TreebookEventData {
-    base: Event,
+pub struct TreebookEventData<'a> {
+    base: Event<'a>,
 }
 
-impl TreebookEventData {
+impl<'a> TreebookEventData<'a> {
     /// Create a new NotebookEventData with the provided Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { base: event }
     }
 

@@ -337,14 +337,14 @@ pub enum NotebookEvent {
 
 /// Event data for a `Notebook::PageChanged` event.
 #[derive(Debug)]
-pub struct NotebookPageChangedEvent {
+pub struct NotebookPageChangedEvent<'a> {
     /// The base event data.
-    pub base: Event,
+    pub base: Event<'a>,
 }
 
-impl NotebookPageChangedEvent {
+impl<'a> NotebookPageChangedEvent<'a> {
     /// Creates new `NotebookPageChangedEvent` from a base `Event`.
-    pub fn new(base_event: Event) -> Self {
+    pub fn new(base_event: Event<'a>) -> Self {
         Self { base: base_event }
     }
 

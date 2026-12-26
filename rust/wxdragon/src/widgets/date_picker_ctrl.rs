@@ -31,13 +31,13 @@ pub enum DatePickerCtrlEvent {
 
 /// Event data for DatePickerCtrl events
 #[derive(Debug)]
-pub struct DatePickerCtrlEventData {
-    event: Event,
+pub struct DatePickerCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl DatePickerCtrlEventData {
+impl<'a> DatePickerCtrlEventData<'a> {
     /// Create a new DatePickerCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

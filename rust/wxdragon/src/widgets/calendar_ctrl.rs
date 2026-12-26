@@ -127,13 +127,13 @@ pub enum CalendarEvent {
 /// Event data for `CalendarCtrl` events.
 /// This struct provides access to the date associated with the event.
 #[derive(Debug)]
-pub struct CalendarEventData {
-    event: Event, // Calendar events are command events
+pub struct CalendarEventData<'a> {
+    event: Event<'a>, // Calendar events are command events
 }
 
-impl CalendarEventData {
+impl<'a> CalendarEventData<'a> {
     /// Creates new `CalendarEventData` from base `Event`.
-    pub(crate) fn new(event: Event) -> Self {
+    pub(crate) fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

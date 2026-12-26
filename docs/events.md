@@ -44,11 +44,10 @@ This guide maps wxWidgets’ event system to wxDragon (the Rust bindings), expla
 
 ### Event lifetime
 
-- `event::Event` is a Copy/Clone wrapper around a transient wxEvent pointer. It’s only valid during the callback.
-  - Do not store `Event` or its `*mut wxd_Event_t` beyond the callback, and do not move it across threads.
+- `event::Event<'a>` is a Copy/Clone wrapper around a transient wxEvent pointer. It’s only valid during the callback, and its lifetime `'a` ends when the callback returns, so the compiler rejects code that keeps it longer.
   - If you need data later, extract it in place (id, string, coordinates, key code, …) and store Rust values rather than `Event`.
 
-- Family data wrappers such as `TextEventData/MouseEventData/KeyEventData/...` still hold an `Event`. Same rule: valid only during the callback.
+- Family data wrappers such as `TextEventData/MouseEventData/KeyEventData/...` hold an `Event` and carry the same lifetime, e.g. `TextEventData<'a>`.
 
 - After a `DESTROY` event, `unbind_all` is triggered automatically, and the C++ handler destructor iterates through and frees all bound Rust closure boxes to prevent leaks/dangling references.
 

@@ -33,13 +33,13 @@ pub enum SpinButtonEvent {
 
 /// Event data for a SpinButton event
 #[derive(Debug)]
-pub struct SpinButtonEventData {
-    event: Event,
+pub struct SpinButtonEventData<'a> {
+    event: Event<'a>,
 }
 
-impl SpinButtonEventData {
+impl<'a> SpinButtonEventData<'a> {
     /// Create a new SpinButtonEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

@@ -47,13 +47,13 @@ pub enum ToolBarEvent {
 
 /// Event data for a ToolBar event
 #[derive(Debug)]
-pub struct ToolBarEventData {
-    event: Event,
+pub struct ToolBarEventData<'a> {
+    event: Event<'a>,
 }
 
-impl ToolBarEventData {
+impl<'a> ToolBarEventData<'a> {
     /// Create a new ToolBarEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

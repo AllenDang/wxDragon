@@ -148,14 +148,14 @@ pub enum SpinCtrlEvent {
 
 /// Event data for a `SpinCtrl::ValueChanged` event.
 #[derive(Debug)]
-pub struct SpinCtrlEventData {
+pub struct SpinCtrlEventData<'a> {
     /// The base command event data.
-    pub base: CommandEventData,
+    pub base: CommandEventData<'a>,
 }
 
-impl SpinCtrlEventData {
+impl<'a> SpinCtrlEventData<'a> {
     /// Creates a new `SpinCtrlEventData`.
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             base: CommandEventData::new(event),
         }

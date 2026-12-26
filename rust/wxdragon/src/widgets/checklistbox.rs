@@ -36,13 +36,13 @@ pub enum CheckListBoxEvent {
 
 /// Event data for CheckListBox events
 #[derive(Debug)]
-pub struct CheckListBoxEventData {
-    event: Event,
+pub struct CheckListBoxEventData<'a> {
+    event: Event<'a>,
 }
 
-impl CheckListBoxEventData {
+impl<'a> CheckListBoxEventData<'a> {
     /// Create a new CheckListBoxEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 
