@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **TreeCtrl**: `insert_item_before` now gives `None` for a position past the parent's children, instead of corrupting memory on macOS and GTK or failing wxWidgets' assertion on Windows. The generic control inserted into the parent's list of children at the position without checking it. The number of children and `usize::MAX` still append.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build

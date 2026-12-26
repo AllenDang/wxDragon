@@ -933,6 +933,9 @@ impl TreeCtrl {
     }
 
     /// Inserts an item at the given position (0-based index).
+    ///
+    /// `pos` may be the number of children `parent` has, or `usize::MAX`, to append the
+    /// item. Returns `None` for any other position past the children.
     pub fn insert_item_before(
         &self,
         parent: &TreeItemId,
