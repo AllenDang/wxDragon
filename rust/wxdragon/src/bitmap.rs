@@ -42,9 +42,12 @@ impl Bitmap {
             return None;
         }
 
-        // Create RGBA data (4 bytes per pixel)
-        let pixel_count = (width * height * 4) as usize;
-        let data = vec![0; pixel_count]; // All zeros for a fully transparent bitmap
+        // Create RGBA data (4 bytes per pixel). The size is worked out in `usize` and checked,
+        // as it doesn't fit an `i32` for a bitmap of 32768 by 16384 pixels or more.
+        let byte_count = rgba_len(width as u32, height as u32)?;
+        let mut data = Vec::new();
+        data.try_reserve_exact(byte_count).ok()?;
+        data.resize(byte_count, 0); // All zeros for a fully transparent bitmap
 
         Self::from_rgba(&data, width as u32, height as u32)
     }
@@ -58,10 +61,16 @@ impl Bitmap {
     ///
     /// Returns `None` if the bitmap creation fails (e.g., invalid dimensions, memory allocation error).
     pub fn from_rgba(data: &[u8], width: u32, height: u32) -> Option<Self> {
-        let expected_len = (width * height * 4) as usize;
-        if data.len() != expected_len || width == 0 || height == 0 {
+        // The C++ side reads `width * height * 4` bytes, so `data` has to be exactly that long
+        // and the dimensions have to reach it unchanged.
+        let expected_len = rgba_len(width, height);
+        let (Ok(c_width), Ok(c_height)) = (c_int::try_from(width), c_int::try_from(height)) else {
+            log::error!("Bitmap::from_rgba: Dimensions too large. w={width}, h={height}");
+            return None;
+        };
+        if expected_len != Some(data.len()) || width == 0 || height == 0 {
             log::error!(
-                "Bitmap::from_rgba: Invalid data length or dimensions. Expected {}, got {}, w={}, h={}",
+                "Bitmap::from_rgba: Invalid data length or dimensions. Expected {:?}, got {}, w={}, h={}",
                 expected_len,
                 data.len(),
                 width,
@@ -71,7 +80,7 @@ impl Bitmap {
         }
 
         let data = data.as_ptr() as *const c_uchar;
-        let ptr = unsafe { ffi::wxd_Bitmap_CreateFromRGBA(data, width as c_int, height as c_int) };
+        let ptr = unsafe { ffi::wxd_Bitmap_CreateFromRGBA(data, c_width, c_height) };
 
         if ptr.is_null() {
             return None;
@@ -302,9 +311,18 @@ impl Drop for Bitmap {
     }
 }
 
+/// The number of bytes in the RGBA data of a bitmap of this size, or `None` if it is more
+/// than a `usize` holds.
+fn rgba_len(width: u32, height: u32) -> Option<usize> {
+    usize::try_from(width)
+        .ok()?
+        .checked_mul(usize::try_from(height).ok()?)?
+        .checked_mul(4)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Bitmap;
+    use super::{Bitmap, rgba_len};
     use wxdragon_sys as ffi;
 
     #[test]
@@ -360,5 +378,32 @@ mod tests {
         let adopted = unsafe { Bitmap::from_raw(raw) };
         assert!(adopted.is_owned());
         assert_eq!(adopted.get_width(), 2);
+    }
+
+    #[test]
+    fn rgba_len_is_checked() {
+        assert_eq!(rgba_len(2, 3), Some(24));
+        assert_eq!(rgba_len(0, 3), Some(0));
+        // 2^32 bytes: more than the `u32` and `i32` this used to be worked out in hold.
+        #[cfg(target_pointer_width = "64")]
+        assert_eq!(rgba_len(65536, 16384), Some(1 << 32));
+        assert_eq!(rgba_len(u32::MAX, u32::MAX), None);
+    }
+
+    #[test]
+    fn sizes_that_overflowed_are_refused() {
+        // The size of each of these wrapped round to 0 in 32 bits, so an empty slice passed
+        // the length check and the C++ side read 4 GiB from it.
+        assert!(Bitmap::from_rgba(&[], 65536, 16384).is_none());
+        assert!(Bitmap::from_rgba(&[], 32768, 32768).is_none());
+        // Dimensions the C++ side can't take, or whose size no `usize` holds.
+        assert!(Bitmap::from_rgba(&[], u32::MAX, 1).is_none());
+        assert!(Bitmap::from_rgba(&[], u32::MAX, u32::MAX).is_none());
+        assert!(Bitmap::new(i32::MAX, i32::MAX).is_none());
+        // Still refused as before.
+        assert!(Bitmap::from_rgba(&[], 0, 0).is_none());
+        assert!(Bitmap::from_rgba(&[0; 15], 2, 2).is_none());
+        assert!(Bitmap::new(0, 5).is_none());
+        assert!(Bitmap::new(-1, 5).is_none());
     }
 }
