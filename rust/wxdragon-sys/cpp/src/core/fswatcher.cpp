@@ -66,48 +66,58 @@ wxd_FileSystemWatcher_RemoveAll(wxd_FileSystemWatcher_t* watcher)
     return wx_watcher->RemoveAll();
 }
 
+// The event as a wxFileSystemWatcherEvent, or null if it is some other kind of event. A
+// handler can be given any event, so the accessors must not read it as one unchecked.
+static const wxFileSystemWatcherEvent*
+GetFSWatcherEvent(const wxd_Event_t* event)
+{
+    if (!event)
+        return nullptr;
+    return dynamic_cast<const wxFileSystemWatcherEvent*>(reinterpret_cast<const wxEvent*>(event));
+}
+
 WXD_EXPORTED int
 wxd_FileSystemWatcherEvent_GetChangeType(wxd_Event_t* event)
 {
-    if (!event)
+    const wxFileSystemWatcherEvent* wx_event = GetFSWatcherEvent(event);
+    if (!wx_event)
         return 0;
-    wxFileSystemWatcherEvent* wx_event = reinterpret_cast<wxFileSystemWatcherEvent*>(event);
     return wx_event->GetChangeType();
 }
 
 WXD_EXPORTED char*
 wxd_FileSystemWatcherEvent_GetPath(wxd_Event_t* event)
 {
-    if (!event)
+    const wxFileSystemWatcherEvent* wx_event = GetFSWatcherEvent(event);
+    if (!wx_event)
         return strdup("");
-    wxFileSystemWatcherEvent* wx_event = reinterpret_cast<wxFileSystemWatcherEvent*>(event);
     return strdup(wx_event->GetPath().GetFullPath().ToUTF8().data());
 }
 
 WXD_EXPORTED char*
 wxd_FileSystemWatcherEvent_GetNewPath(wxd_Event_t* event)
 {
-    if (!event)
+    const wxFileSystemWatcherEvent* wx_event = GetFSWatcherEvent(event);
+    if (!wx_event)
         return strdup("");
-    wxFileSystemWatcherEvent* wx_event = reinterpret_cast<wxFileSystemWatcherEvent*>(event);
     return strdup(wx_event->GetNewPath().GetFullPath().ToUTF8().data());
 }
 
 WXD_EXPORTED bool
 wxd_FileSystemWatcherEvent_IsError(wxd_Event_t* event)
 {
-    if (!event)
+    const wxFileSystemWatcherEvent* wx_event = GetFSWatcherEvent(event);
+    if (!wx_event)
         return false;
-    wxFileSystemWatcherEvent* wx_event = reinterpret_cast<wxFileSystemWatcherEvent*>(event);
     return wx_event->IsError();
 }
 
 WXD_EXPORTED char*
 wxd_FileSystemWatcherEvent_GetErrorDescription(wxd_Event_t* event)
 {
-    if (!event)
+    const wxFileSystemWatcherEvent* wx_event = GetFSWatcherEvent(event);
+    if (!wx_event)
         return strdup("");
-    wxFileSystemWatcherEvent* wx_event = reinterpret_cast<wxFileSystemWatcherEvent*>(event);
     return strdup(wx_event->GetErrorDescription().ToUTF8().data());
 }
 

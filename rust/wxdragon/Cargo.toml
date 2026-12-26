@@ -141,6 +141,11 @@ name = "virtual_list_images"
 harness = false
 
 [[test]]
+name = "event_data_wrong_kind"
+# Events are processed on the GUI thread, which must be the OS main thread.
+harness = false
+
+[[test]]
 name = "aui_notebook_events"
 required-features = ["aui"]
 harness = false
