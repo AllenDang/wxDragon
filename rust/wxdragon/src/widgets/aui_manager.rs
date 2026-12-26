@@ -427,6 +427,10 @@ impl<'a> AuiManagerBuilder<'a> {
 /// AuiManager uses a handle-based pattern for memory safety. When the managed window
 /// is destroyed, the handle becomes invalid and all operations become safe no-ops.
 ///
+/// The manager's event handlers, such as [`AuiManager::on_pane_close`], are bound on the
+/// managed window, which is where wxWidgets sends a manager's events first. So `unbind_all`
+/// on the manager also removes the handlers bound on that window itself.
+///
 /// # Example
 /// ```ignore
 /// let frame = Frame::builder().build();
@@ -609,7 +613,16 @@ impl AuiManager {
 // Implement WxEvtHandler for AuiManager to allow event binding
 impl WxEvtHandler for AuiManager {
     unsafe fn get_event_handler_ptr(&self) -> *mut ffi::wxd_EvtHandler_t {
-        self.manager_ptr() as *mut ffi::wxd_EvtHandler_t
+        // Handlers are bound on the managed window. wxAuiManager sends each of its events
+        // there before handling it itself, and its own render and pane button handlers are
+        // bound there and don't skip, so a handler on the manager would never see those two.
+        // `manager_ptr` can't be used either way: it's wxDragon's wrapper around the
+        // wxAuiManager, not an event handler.
+        let ptr = self.manager_ptr();
+        if ptr.is_null() {
+            return std::ptr::null_mut();
+        }
+        unsafe { ffi::wxd_AuiManager_GetManagedWindow(ptr) as *mut ffi::wxd_EvtHandler_t }
     }
 }
 
