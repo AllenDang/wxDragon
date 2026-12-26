@@ -23,6 +23,7 @@
 
 - **wxWidgets**: Updated the bundled wxWidgets from 3.3.4 to 3.4.0 and refreshed its SHA256 checksum. A custom `WXWIDGETS_DIR` must now hold wxWidgets 3.4.x.
 - **Linux**: Linked fontconfig and PangoFT2, which wxWidgets 3.4.0 uses for private fonts by default on GTK.
+- **Debug information**: Debug builds now leave out the debug information of wxWidgets and libwxdragon if the Cargo profile sets `debug = false` for `wxdragon-sys`, except with MSVC. On macOS this makes the static libraries about an eighth of the size.
 
 ## 0.9.25
 

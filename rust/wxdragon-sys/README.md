@@ -30,6 +30,13 @@ The directories involved can be moved through environment variables, for example
 
 Changing any of them re-runs the build script.
 
+Most of the size of a debug build is wxWidgets' own debug information. An application that doesn't need to step into the C++ code can leave it out in its workspace's `Cargo.toml`. This has no effect with MSVC:
+
+```toml
+[profile.dev.package.wxdragon-sys]
+debug = false
+```
+
 Custom source trees must provide wxWidgets 3.4.x: the build links its libraries by
 their versioned names, and the wrappers use APIs added in 3.4.0.
 
