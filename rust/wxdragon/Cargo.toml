@@ -198,3 +198,8 @@ harness = false
 name = "event_data_wrong_kind"
 # Events are processed on the GUI thread, which must be the OS main thread.
 harness = false
+
+[[test]]
+name = "book_get_page_bounds"
+# Cocoa must initialize on the OS main thread, not a Cargo test worker.
+harness = false

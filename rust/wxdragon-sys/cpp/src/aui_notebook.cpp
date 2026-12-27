@@ -161,7 +161,8 @@ WXD_EXPORTED wxd_Window_t*
 wxd_AuiNotebook_GetPage(wxd_AuiNotebook_t* self, size_t page_idx)
 {
     wxAuiNotebook* notebook = (wxAuiNotebook*)self;
-    if (!notebook) return nullptr;
+    // wxAuiNotebook::GetPage asserts on a page that doesn't exist.
+    if (!notebook || page_idx >= notebook->GetPageCount()) return nullptr;
     return (wxd_Window_t*)notebook->GetPage(page_idx);
 }
 

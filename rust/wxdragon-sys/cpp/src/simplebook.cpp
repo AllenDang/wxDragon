@@ -62,7 +62,9 @@ WXD_EXPORTED wxd_Window_t*
 wxd_SimpleBook_GetPage(wxd_SimpleBook_t* self, size_t n)
 {
     wxSimplebook* simplebook = reinterpret_cast<wxSimplebook*>(self);
-    if (!simplebook)
+    // wxBookCtrlBase::GetPage throws std::out_of_range for a page that doesn't exist, and
+    // an exception must not leave this function for Rust.
+    if (!simplebook || n >= simplebook->GetPageCount())
         return nullptr;
     wxWindow* page = simplebook->GetPage(n);
     return reinterpret_cast<wxd_Window_t*>(page);
