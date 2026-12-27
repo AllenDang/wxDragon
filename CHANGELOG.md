@@ -30,6 +30,7 @@
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 - **CheckBox**: `is_checked` and `get_value` no longer fail a wxWidgets assertion on a checkbox with the `ThreeState` style. They now give `true` only in the checked state.
 - **ListBox**: `get_selection` and `get_string_selection` no longer fail a wxWidgets assertion on a list box with the `Multiple` or `Extended` style on Windows and GTK. They give the first selected item, as documented. `get_string_selection` also gives `None` rather than an empty string when nothing is selected.
+- **AUI**: `AuiManager`'s event methods, such as `on_pane_close` and `on_render`, no longer corrupt memory or crash. They bound the handler on wxDragon's own wrapper around the `wxAuiManager` as if it were an event handler. They now bind it on the managed window, where wxWidgets sends a manager's events first.
 
 ### Build
 

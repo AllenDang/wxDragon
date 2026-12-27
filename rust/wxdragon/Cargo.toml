@@ -188,3 +188,8 @@ harness = false
 name = "gauge_pulse_and_range"
 # Cocoa must initialize on the OS main thread, not a Cargo test worker.
 harness = false
+
+[[test]]
+name = "aui_manager_events"
+required-features = ["aui"]
+harness = false
