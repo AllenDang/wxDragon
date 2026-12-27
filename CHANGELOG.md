@@ -34,6 +34,7 @@
 - **Events**: `ListCtrlEventData`, `ColourPickerCtrlEventData` and `FSWatcherEventData` no longer read past the end of an event of another class. Their accessors cast the event to `wxListEvent`, `wxColourPickerEvent` or `wxFileSystemWatcherEvent` without checking it, though a handler can be given any event, such as a list box's command event that reaches an editable list box's list handlers. They now give the same value as for no event.
 - **Notebook, SimpleBook**: `get_page` now gives `None` for an index with no page, as documented, instead of aborting the program. wxWidgets throws a C++ exception for such an index, and the exception left the C++ layer for Rust. An empty notebook's `get_page(0)` was enough. `AuiNotebook::get_page` no longer fails wxWidgets' assertion for one either.
 - **MultiChoiceDialog**: `get_selections` no longer writes past the end of its buffer when more than 1000 items are selected. It passed a fixed array of 1000 indices and the C++ layer copied every selection into it. It now asks how many selections there are first.
+- **TreeCtrl**: `insert_item_before` now gives `None` for a position past the parent's children, instead of corrupting memory on macOS and GTK or failing wxWidgets' assertion on Windows. The generic control inserted into the parent's list of children at the position without checking it. The number of children and `usize::MAX` still append.
 
 ### Build
 

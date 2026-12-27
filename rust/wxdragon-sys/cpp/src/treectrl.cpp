@@ -787,6 +787,10 @@ wxd_TreeCtrl_InsertItemBefore(wxd_TreeCtrl_t* self, wxd_TreeItemId_t* parent, si
     wxTreeCtrl* treeCtrl = WXD_UNWRAP_TREE_CTRL(self);
     wxTreeItemId* wx_parent = WXD_UNWRAP_TREE_ITEM_ID(parent);
     if (!treeCtrl || !wx_parent || !wx_parent->IsOk()) return nullptr;
+    // The generic wxTreeCtrl inserts into the parent's vector of children at `pos` without
+    // checking it, and the native one asserts. (size_t)-1 appends on both.
+    if (pos != static_cast<size_t>(-1) && pos > treeCtrl->GetChildrenCount(*wx_parent, false))
+        return nullptr;
     wxString wxText = wxString::FromUTF8(text ? text : "");
     wxTreeItemId newId = treeCtrl->InsertItem(*wx_parent, pos, wxText, image, selImage,
                                                reinterpret_cast<wxTreeItemData*>(data));
