@@ -1257,6 +1257,8 @@ get_wx_event_type_for_c_enum(WXDEventTypeCEnum c_enum_val)
         return wxEVT_CHAR;
     case WXD_EVENT_TYPE_CHAR_HOOK:
         return wxEVT_CHAR_HOOK;
+    case WXD_EVENT_TYPE_INIT_DIALOG:
+        return wxEVT_INIT_DIALOG;
     case WXD_EVENT_TYPE_COMMAND_RADIOBUTTON_SELECTED:
         return wxEVT_RADIOBUTTON;
     case WXD_EVENT_TYPE_COMMAND_RADIOBOX_SELECTED:

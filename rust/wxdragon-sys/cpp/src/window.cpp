@@ -764,6 +764,16 @@ wxd_Window_Lower(wxd_Window_t* window)
     }
 }
 
+// --- Dialog Data Functions ---
+WXD_EXPORTED void
+wxd_Window_InitDialog(wxd_Window_t* window)
+{
+    wxWindow* wx_window = reinterpret_cast<wxWindow*>(window);
+    if (wx_window) {
+        wx_window->InitDialog();
+    }
+}
+
 // --- Mouse Capture Functions ---
 WXD_EXPORTED void
 wxd_Window_CaptureMouse(wxd_Window_t* window)

@@ -186,6 +186,10 @@ wxd_Window_Raise(wxd_Window_t* window);
 WXD_EXPORTED void
 wxd_Window_Lower(wxd_Window_t* window);
 
+// --- Dialog Data ---
+WXD_EXPORTED void
+wxd_Window_InitDialog(wxd_Window_t* window);
+
 // --- Mouse Capture Functions ---
 WXD_EXPORTED void
 wxd_Window_CaptureMouse(wxd_Window_t* window);

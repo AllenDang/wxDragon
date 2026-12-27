@@ -17,11 +17,14 @@ fn page<W: WxWidget>(count: &BuildCount, build: impl Fn(&Panel) -> W + 'static) 
     }
 }
 
-fn build_editor(general: &BuildCount, custom: &BuildCount) -> PreferencesEditor {
+fn build_editor(general: &BuildCount, custom: &BuildCount, general_inits: &Rc<Cell<u32>>) -> PreferencesEditor {
     let editor = PreferencesEditor::new("Settings");
+    let inits = general_inits.clone();
     editor.add_stock_page(
         StockPreferencesPage::General,
-        page(general, |panel| {
+        page(general, move |panel| {
+            let inits = inits.clone();
+            panel.on_init_dialog(move |_| inits.set(inits.get() + 1));
             CheckBox::builder(panel).with_label("Open the last document").build()
         }),
     );
@@ -45,7 +48,8 @@ fn main() {
         let frame = Frame::builder().with_title("Preferences editor").build();
         let general = BuildCount::default();
         let custom = BuildCount::default();
-        let editor = Rc::new(RefCell::new(Some(build_editor(&general, &custom))));
+        let general_inits = Rc::new(Cell::new(0));
+        let editor = Rc::new(RefCell::new(Some(build_editor(&general, &custom, &general_inits))));
         assert_eq!(general.get(), 0, "no page should be built before the editor is shown");
         // Dismiss on the first tick, then allow idle processing to delete the editor's
         // window and pages. On Cocoa this need not finish before the next timer tick.
@@ -101,6 +105,14 @@ fn main() {
         // A modal editor returns from show only when the timer's first tick dismisses it.
         editor.borrow().as_ref().unwrap().show(&frame);
         assert_eq!(general.get(), 1, "showing the editor should build the first page");
+        // macOS's window sends a page InitDialog as it builds it, and again as the window comes
+        // to the front, so a page can show settings changed elsewhere.
+        if cfg!(target_os = "macos") {
+            assert!(
+                general_inits.get() >= 1,
+                "macOS should send the page InitDialog as it's built"
+            );
+        }
         if PreferencesEditor::shown_modally() {
             assert_eq!(custom.get(), 1, "a modal editor builds every page when shown");
         }

@@ -1467,6 +1467,17 @@ pub trait WxWidget: std::any::Any {
         }
     }
 
+    // --- Dialog Data ---
+
+    /// Sends this window an `InitDialog` event, handled by `on_init_dialog`, whose default
+    /// handler calls `TransferDataToWindow`. Call it to have a window show its data again.
+    fn init_dialog(&self) {
+        let handle = self.handle_ptr();
+        if !handle.is_null() {
+            unsafe { ffi::wxd_Window_InitDialog(handle) };
+        }
+    }
+
     // --- Mouse Capture ---
 
     /// Directs all mouse input to this window.
