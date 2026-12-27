@@ -168,3 +168,8 @@ required-features = ["aui"]
 name = "checkbox_three_state"
 # Cocoa must initialize on the OS main thread, not a Cargo test worker.
 harness = false
+
+[[test]]
+name = "slider_ticks_and_steps"
+# Cocoa must initialize on the OS main thread, not a Cargo test worker.
+harness = false

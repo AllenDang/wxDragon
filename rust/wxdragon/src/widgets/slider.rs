@@ -21,7 +21,9 @@ widget_style_enum!(
         Labels: ffi::WXD_SL_LABELS, "Display labels (min, max, and current value).",
         MinMaxLabels: ffi::WXD_SL_MIN_MAX_LABELS, "Display min and max labels only.",
         ValueLabel: ffi::WXD_SL_VALUE_LABEL, "Display the current value as a label.",
-        BothSides: ffi::WXD_SL_BOTH, "Show ticks on both sides of the slider (not always supported or visually distinct)."
+        BothSides: ffi::WXD_SL_BOTH, "Show ticks on both sides of the slider (not always supported or visually distinct).",
+        SelRange: ffi::WXD_SL_SELRANGE, "Show the range set with `set_selection`. Only Windows shows it.",
+        Inverse: ffi::WXD_SL_INVERSE, "Put the maximum at the left or top and the minimum at the right or bottom."
     },
     default_variant: Default
 );
@@ -150,6 +152,130 @@ impl Slider {
             return 0;
         }
         unsafe { ffi::wxd_Slider_GetValue(ptr) }
+    }
+
+    /// Sets how far the value moves for the arrow keys.
+    /// macOS keeps the value but its slider doesn't use it.
+    /// No-op if the slider has been destroyed.
+    pub fn set_line_size(&self, line_size: i32) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_SetLineSize(ptr, line_size) }
+    }
+
+    /// Gets how far the value moves for the arrow keys.
+    /// Returns 0 if the slider has been destroyed.
+    pub fn get_line_size(&self) -> i32 {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return 0;
+        }
+        unsafe { ffi::wxd_Slider_GetLineSize(ptr) }
+    }
+
+    /// Sets how far the value moves for Page Up and Page Down, and for clicks beside the thumb.
+    /// macOS keeps the value but its slider doesn't use it.
+    /// No-op if the slider has been destroyed.
+    pub fn set_page_size(&self, page_size: i32) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_SetPageSize(ptr, page_size) }
+    }
+
+    /// Gets how far the value moves for Page Up and Page Down, and for clicks beside the thumb.
+    /// Returns 0 if the slider has been destroyed.
+    pub fn get_page_size(&self) -> i32 {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return 0;
+        }
+        unsafe { ffi::wxd_Slider_GetPageSize(ptr) }
+    }
+
+    /// Sets the interval between tick marks, for a slider with the `AutoTicks` style.
+    /// macOS keeps the value but doesn't draw the ticks.
+    /// No-op if the slider has been destroyed.
+    pub fn set_tick_freq(&self, freq: i32) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_SetTickFreq(ptr, freq) }
+    }
+
+    /// Gets the interval between tick marks.
+    /// Returns 0 if the slider has been destroyed.
+    pub fn get_tick_freq(&self) -> i32 {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return 0;
+        }
+        unsafe { ffi::wxd_Slider_GetTickFreq(ptr) }
+    }
+
+    /// Adds a tick mark at the given value. Windows and GTK draw it; macOS does nothing.
+    /// No-op if the slider has been destroyed.
+    pub fn set_tick(&self, tick_pos: i32) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_SetTick(ptr, tick_pos) }
+    }
+
+    /// Removes the tick marks. Windows and GTK only.
+    /// No-op if the slider has been destroyed.
+    pub fn clear_ticks(&self) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_ClearTicks(ptr) }
+    }
+
+    /// Highlights the range from `min_pos` to `max_pos`, for a slider with the `SelRange` style.
+    /// Only Windows supports a selection range; elsewhere this does nothing.
+    /// No-op if the slider has been destroyed.
+    pub fn set_selection(&self, min_pos: i32, max_pos: i32) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_SetSelection(ptr, min_pos, max_pos) }
+    }
+
+    /// Gets the start of the selection range. Only meaningful on Windows.
+    /// Returns 0 if the slider has been destroyed.
+    pub fn get_sel_start(&self) -> i32 {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return 0;
+        }
+        unsafe { ffi::wxd_Slider_GetSelStart(ptr) }
+    }
+
+    /// Gets the end of the selection range. Only meaningful on Windows.
+    /// Returns 0 if the slider has been destroyed.
+    pub fn get_sel_end(&self) -> i32 {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return 0;
+        }
+        unsafe { ffi::wxd_Slider_GetSelEnd(ptr) }
+    }
+
+    /// Removes the selection range. Windows only.
+    /// No-op if the slider has been destroyed.
+    pub fn clear_sel(&self) {
+        let ptr = self.slider_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Slider_ClearSel(ptr) }
     }
 
     /// Returns the underlying WindowHandle for this slider.

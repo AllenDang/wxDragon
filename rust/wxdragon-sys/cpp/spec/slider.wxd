@@ -7,3 +7,15 @@ class Slider : wxSlider
     void SetRange(int minValue, int maxValue)
     int GetMin()
     int GetMax()
+    void SetLineSize(int lineSize)
+    int GetLineSize() const
+    void SetPageSize(int pageSize)
+    int GetPageSize() const
+    void SetTickFreq(int freq)
+    int GetTickFreq() const
+    void SetTick(int tickPos)
+    void ClearTicks()
+    void SetSelection(int minPos, int maxPos)
+    int GetSelStart() const
+    int GetSelEnd() const
+    void ClearSel()
