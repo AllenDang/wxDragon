@@ -227,6 +227,13 @@ public:
     size_t dispatchDepth = 0;
     std::vector<void*> pendingDrops;
 
+    // Set when the owner is deleted while a dispatch is on the stack, for example by a
+    // nested event loop that a closure started after asking for its window's destruction.
+    // The handler then outlives its owner: deleting it there would free the closure that
+    // is running, and the handler that the dispatch is still using. The outermost dispatch
+    // deletes it once it has unwound (see WxdDispatchGuard).
+    bool ownerDeleted = false;
+
     WxdEventHandler(wxEvtHandler* owner) : ownerHandler(owner)
     {
         WXD_LOG_TRACEF("WxdEventHandler 0x%" PRIxPTR " created for wxEvtHandler 0x%p cls=%s",
@@ -283,15 +290,29 @@ private:
 // still running.
 class WxdDispatchGuard {
 public:
-    explicit WxdDispatchGuard(WxdEventHandler* handler) : m_handler(handler)
+    WxdDispatchGuard(WxdEventHandler* handler, wxEvent& event) : m_handler(handler), m_event(event)
     {
         ++m_handler->dispatchDepth;
     }
 
     ~WxdDispatchGuard()
     {
-        if (--m_handler->dispatchDepth == 0) {
+        if (m_handler->dispatchDepth > 1) {
+            --m_handler->dispatchDepth;
+            return;
+        }
+        // The outermost dispatch. The handler still counts as dispatching while the queued
+        // closures drop: a Drop impl may delete the owner, and the handler has to outlive
+        // this destructor. Whatever such a Drop unbinds is queued again, hence the loop.
+        while (!m_handler->pendingDrops.empty()) {
             m_handler->FlushPendingDrops();
+        }
+        m_handler->dispatchDepth = 0;
+        if (m_handler->ownerDeleted) {
+            // Whatever the closures left the event as, wxWidgets must see it as handled
+            // (see RunClosures).
+            m_event.Skip(false);
+            delete m_handler;
         }
     }
 
@@ -301,12 +322,20 @@ public:
 
 private:
     WxdEventHandler* m_handler;
+    wxEvent& m_event;
 };
 
-// Define WxdHandlerClientData destructor (no change needed here, it still just deletes the handler)
+// Define WxdHandlerClientData destructor
 WxdHandlerClientData::~WxdHandlerClientData()
 {
     WXD_LOG_TRACEF("WxdHandlerClientData destroying for handler %p", handler);
+    if (handler && handler->dispatchDepth > 0) {
+        // One of the handler's closures is running. Leave the handler and its closures to
+        // the dispatch that is on the stack (see WxdEventHandler::ownerDeleted).
+        handler->ownerDeleted = true;
+        handler->ownerHandler = nullptr;
+        return;
+    }
     delete handler;
 }
 
@@ -491,6 +520,13 @@ WxdEventHandler::RunClosures(const std::vector<RustClosureInfo>& snapshot, wxEve
         // Call the Rust trampoline function
         info.rust_trampoline(info.closure_ptr, reinterpret_cast<wxd_Event_t*>(&event));
 
+        // If the closure got the owner deleted, the event has to count as handled:
+        // wxWidgets only stops using the handler it was calling when the event wasn't
+        // skipped.
+        if (this->ownerDeleted) {
+            event.Skip(false);
+        }
+
         // Check if this handler consumed the event
         if (!event.GetSkipped()) {
             event_consumed = true;
@@ -563,7 +599,7 @@ WxdEventHandler::DispatchEvent(wxEvent& event)
     // Keep closure-box drops queued until this dispatch (and any nested one)
     // has unwound, so a self-unbinding handler is not freed mid-call. The
     // guard outlives the DESTROY cleanup at the bottom of this function.
-    WxdDispatchGuard dispatch_guard(this);
+    WxdDispatchGuard dispatch_guard(this, event);
 
     // Process Specific ID Handlers first
     bool event_consumed =
@@ -605,11 +641,18 @@ WxdEventHandler::DispatchEvent(wxEvent& event)
     // wxAUI destroys temporary floating windows while re-docking panes; their
     // DESTROY events can reach the managed frame's handler, but must not release
     // the frame's callbacks.
-    if (owner_destroy) {
+    if (owner_destroy && !this->ownerDeleted) {
         // Intentionally ignore the return value of UnbindAll() as we do not need to know
         // how many handlers were unbound; this is a final cleanup step, so it removes
         // wxDragon's internal bindings as well.
         (void)this->UnbindAll(true);
+    }
+
+    // With the owner gone there is nothing left to unbind from, and the closures are dropped
+    // with this handler when the outermost dispatch unwinds. An inner dispatch still has to
+    // leave the event as handled (see RunClosures); the outermost one does so in its guard.
+    if (this->ownerDeleted) {
+        event.Skip(false);
     }
 }
 

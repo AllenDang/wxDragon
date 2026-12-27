@@ -208,3 +208,8 @@ harness = false
 name = "tree_insert_bounds"
 # Cocoa must initialize on the OS main thread, not a Cargo test worker.
 harness = false
+
+[[test]]
+name = "handler_outlives_window"
+# Cocoa must initialize on the OS main thread, not a Cargo test worker.
+harness = false
