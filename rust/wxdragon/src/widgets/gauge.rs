@@ -89,6 +89,28 @@ impl Gauge {
         unsafe { ffi::wxd_Gauge_GetValue(ptr) as i32 }
     }
 
+    /// Gets the range (maximum value) of the gauge.
+    /// Returns 0 if the gauge has been destroyed.
+    pub fn get_range(&self) -> i32 {
+        let ptr = self.gauge_ptr();
+        if ptr.is_null() {
+            return 0;
+        }
+        unsafe { ffi::wxd_Gauge_GetRange(ptr) }
+    }
+
+    /// Switches the gauge to indeterminate mode, for work whose length isn't known, and
+    /// moves its bar a step. Call it again as the work goes on; `set_value` switches the
+    /// gauge back to showing its value.
+    /// No-op if the gauge has been destroyed.
+    pub fn pulse(&self) {
+        let ptr = self.gauge_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_Gauge_Pulse(ptr) }
+    }
+
     /// Creates a Gauge from a raw pointer.
     /// # Safety
     /// The pointer must be a valid `wxd_Gauge_t`.

@@ -6,3 +6,5 @@ class Gauge : wxGauge
     void SetRange(int range)
     void SetValue(int value)
     int GetValue() const
+    int GetRange() const
+    void Pulse()

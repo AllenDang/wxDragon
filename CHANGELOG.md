@@ -21,6 +21,7 @@
 - **CheckBox**: Added `get_three_state_value`, `set_three_state_value`, `is_three_state` and `is_third_state_allowed_for_user`, with the `CheckBoxState` enum, wrapping `wxCheckBox::Get3StateValue`, `Set3StateValue`, `Is3State` and `Is3rdStateAllowedForUser`. A checkbox with the `ThreeState` style could be created before, but its undetermined state couldn't be read or set.
 - **Slider**: Added `set_line_size`, `get_line_size`, `set_page_size`, `get_page_size`, `set_tick_freq`, `get_tick_freq`, `set_tick`, `clear_ticks`, `set_selection`, `get_sel_start`, `get_sel_end` and `clear_sel`, wrapping the `wxSlider` methods of the same names, and the `SelRange` and `Inverse` styles. The selection range is only shown on Windows, and macOS keeps the line size, page size and tick interval without using them.
 - **ListBox**: Added `get_selections`, `is_selected`, `deselect` and `deselect_all`, wrapping `wxListBox::GetSelections`, `IsSelected`, `Deselect` and `DeselectAll`. A list box with the `Multiple` or `Extended` style had no way to give all its selected items.
+- **Gauge**: Added `pulse`, wrapping `wxGauge::Pulse`, which puts the gauge in indeterminate mode for work whose length isn't known, and `get_range`, wrapping `wxGauge::GetRange`.
 
 ### Bug Fixes
 
