@@ -18,11 +18,13 @@
 - **Accessibility**: Added `set_accessible_elements`, `set_accessible_table` and `set_accessible_current_row` to `WxWidget`, with the `AccessibleElement` and `AccessibleRow` types, wrapping wxWidgets' `wxPrivate::SetAccessibleElements`, `SetAccessibleTable` and `SetAccessibleCurrentRow`. A window that draws itself, such as a custom list or a status bar, can show screen readers its rows or parts, and tell them which row is current, so VoiceOver and Orca can read it. wxWidgets implements them on macOS and GTK 3; on Windows they do nothing, and a custom `Accessible` describes such a window instead.
 
 - **Choice**: Added `delete`, `find_string`, `set_string` and `set_string_selection`, wrapping the `wxChoice` methods of the same names. An index out of range does nothing rather than failing a wxWidgets assertion.
+- **CheckBox**: Added `get_three_state_value`, `set_three_state_value`, `is_three_state` and `is_third_state_allowed_for_user`, with the `CheckBoxState` enum, wrapping `wxCheckBox::Get3StateValue`, `Set3StateValue`, `Is3State` and `Is3rdStateAllowedForUser`. A checkbox with the `ThreeState` style could be created before, but its undetermined state couldn't be read or set.
 
 ### Bug Fixes
 
 - **ComboBox**: `get_range` now gives an empty string for a negative start, instead of aborting the program. wxWidgets throws a C++ exception for one, and the exception left the C++ layer for Rust.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
+- **CheckBox**: `is_checked` and `get_value` no longer fail a wxWidgets assertion on a checkbox with the `ThreeState` style. They now give `true` only in the checked state.
 
 ### Build
 
