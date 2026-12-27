@@ -35,29 +35,25 @@ wxd_MultiChoiceDialog_Create(const wxd_Window_t* parent, const char* message, co
     return reinterpret_cast<wxd_MultiChoiceDialog_t*>(dialog);
 }
 
-WXD_EXPORTED void
+WXD_EXPORTED int
 wxd_MultiChoiceDialog_GetSelections(const wxd_MultiChoiceDialog_t* self, int* selections,
-                                    int* count)
+                                    int capacity)
 {
-    if (!self || !selections || !count)
-        return;
+    if (!self)
+        return 0;
 
     const wxMultiChoiceDialog* dialog = reinterpret_cast<const wxMultiChoiceDialog*>(self);
     wxArrayInt selectedItems = dialog->GetSelections();
 
-    // Handle the case where no selections exist
-    if (selectedItems.IsEmpty()) {
-        *count = 0;
-        return;
+    // Copy no more than the caller's array holds
+    if (selections && capacity > 0) {
+        const size_t to_copy = wxMin(selectedItems.GetCount(), static_cast<size_t>(capacity));
+        for (size_t i = 0; i < to_copy; i++) {
+            selections[i] = selectedItems[i];
+        }
     }
 
-    // Store the selection count
-    *count = selectedItems.GetCount();
-
-    // Copy the selections to the provided array
-    for (size_t i = 0; i < selectedItems.GetCount(); i++) {
-        selections[i] = selectedItems[i];
-    }
+    return static_cast<int>(selectedItems.GetCount());
 }
 
 WXD_EXPORTED void

@@ -61,18 +61,15 @@ impl MultiChoiceDialog {
     /// Gets the indices of the selections made by the user.
     /// Returns an empty vector if no selections were made or the dialog was cancelled.
     pub fn get_selections(&self) -> Vec<i32> {
-        // Allocate a buffer for up to 1000 selections (quite generous)
-        let mut selections = vec![0i32; 1000];
-        let mut count = 0i32;
-
-        unsafe { ffi::wxd_MultiChoiceDialog_GetSelections(self.as_ptr(), selections.as_mut_ptr(), &mut count) };
-
+        // Ask how many selections there are, then for that many.
+        let count = unsafe { ffi::wxd_MultiChoiceDialog_GetSelections(self.as_ptr(), std::ptr::null_mut(), 0) };
         if count <= 0 {
             return Vec::new();
         }
 
-        // Resize to actual number of selections
-        selections.truncate(count as usize);
+        let mut selections = vec![0i32; count as usize];
+        let copied = unsafe { ffi::wxd_MultiChoiceDialog_GetSelections(self.as_ptr(), selections.as_mut_ptr(), count) };
+        selections.truncate(copied.clamp(0, count) as usize);
         selections
     }
 
