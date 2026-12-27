@@ -38,6 +38,14 @@ wxd_MessageDialog_SetOKCancelLabels(wxd_MessageDialog_t* self, const char* ok, c
     dlg->SetOKCancelLabels(wxString::FromUTF8(ok ? ok : ""), wxString::FromUTF8(cancel ? cancel : ""));
 }
 
+void
+wxd_MessageDialog_SetExtendedMessage(wxd_MessageDialog_t* self, const char* message)
+{
+    wxMessageDialog* dlg = (wxMessageDialog*)self;
+    if (!dlg) return;
+    dlg->SetExtendedMessage(wxString::FromUTF8(message ? message : ""));
+}
+
 // ShowModal is handled by wxd_Dialog_ShowModal((wxd_Dialog*)dlg_ptr)
 // Destroy is handled by wxd_Window_Destroy((wxd_Window_t*)dlg_ptr)
 

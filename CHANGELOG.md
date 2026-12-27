@@ -22,6 +22,7 @@
 - **Slider**: Added `set_line_size`, `get_line_size`, `set_page_size`, `get_page_size`, `set_tick_freq`, `get_tick_freq`, `set_tick`, `clear_ticks`, `set_selection`, `get_sel_start`, `get_sel_end` and `clear_sel`, wrapping the `wxSlider` methods of the same names, and the `SelRange` and `Inverse` styles. The selection range is only shown on Windows, and macOS keeps the line size, page size and tick interval without using them.
 - **ListBox**: Added `get_selections`, `is_selected`, `deselect` and `deselect_all`, wrapping `wxListBox::GetSelections`, `IsSelected`, `Deselect` and `DeselectAll`. A list box with the `Multiple` or `Extended` style had no way to give all its selected items.
 - **Gauge**: Added `pulse`, wrapping `wxGauge::Pulse`, which puts the gauge in indeterminate mode for work whose length isn't known, and `get_range`, wrapping `wxGauge::GetRange`.
+- **Dialogs**: Added `RichMessageDialog`, wrapping `wxRichMessageDialog`: a message dialog with an optional check box, such as "Don't ask again", collapsed details and a footer. Also added `MessageDialog::set_extended_message`, for a second, less prominent message.
 
 ### Bug Fixes
 
