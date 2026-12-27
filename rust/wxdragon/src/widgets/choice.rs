@@ -154,6 +154,54 @@ impl Choice {
         unsafe { ffi::wxd_Choice_GetCount(ptr) }
     }
 
+    /// Removes the item at the given index.
+    /// No-op if the index is out of bounds or if the widget has been destroyed.
+    pub fn delete(&self, index: u32) {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() || index > i32::MAX as u32 {
+            return;
+        }
+        unsafe { ffi::wxd_Choice_Delete(ptr, index as i32) };
+    }
+
+    /// Finds the first item with the given text.
+    /// Returns `None` if no item has it, if the text has a null byte or if the widget has been destroyed.
+    pub fn find_string(&self, text: &str, case_sensitive: bool) -> Option<u32> {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() {
+            return None;
+        }
+        let text = CString::new(text).ok()?;
+        let index = unsafe { ffi::wxd_Choice_FindString(ptr, text.as_ptr(), case_sensitive) };
+        if index < 0 { None } else { Some(index as u32) }
+    }
+
+    /// Changes the text of the item at the given index.
+    /// No-op if the index is out of bounds, if the text has a null byte or if the widget has been destroyed.
+    pub fn set_string(&self, index: u32, text: &str) {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() || index > i32::MAX as u32 {
+            return;
+        }
+        let Ok(text) = CString::new(text) else {
+            return;
+        };
+        unsafe { ffi::wxd_Choice_SetString(ptr, index as i32, text.as_ptr()) };
+    }
+
+    /// Selects the first item with the given text, ignoring case.
+    /// Returns `false` if no item has it, if the text has a null byte or if the widget has been destroyed.
+    pub fn set_string_selection(&self, text: &str) -> bool {
+        let ptr = self.widget_ptr();
+        if ptr.is_null() {
+            return false;
+        }
+        let Ok(text) = CString::new(text) else {
+            return false;
+        };
+        unsafe { ffi::wxd_Choice_SetStringSelection(ptr, text.as_ptr()) }
+    }
+
     /// Returns the underlying WindowHandle for this choice.
     pub fn window_handle(&self) -> WindowHandle {
         self.handle
