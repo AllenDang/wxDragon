@@ -318,7 +318,7 @@ impl ComboBox {
     }
 
     /// Gets the text in the given range of the text entry field.
-    /// Returns an empty string if the combobox has been destroyed.
+    /// Returns an empty string if the range isn't within the text, or if the combobox has been destroyed.
     pub fn get_range(&self, from: i64, to: i64) -> String {
         let ptr = self.combobox_ptr();
         if ptr.is_null() {
