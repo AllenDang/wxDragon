@@ -1,0 +1,4 @@
+include wx/panel.h
+
+class Panel : wxPanel
+    create(Window parent, Id id, Point pos, Size size, Style style)

@@ -1,0 +1,9 @@
+include wx/spinctrl.h
+
+class SpinCtrl : wxSpinCtrl
+    create(Window parent, Id id, string value, Point pos, Size size, Style style, int min_val, int max_val, int initial_val)
+    int GetValue()
+    void SetValue(int value)
+    void SetRange(int minVal, int maxVal)
+    int GetMin()
+    int GetMax()

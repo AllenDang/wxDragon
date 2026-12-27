@@ -1,0 +1,6 @@
+include wx/clrpicker.h
+
+class ColourPickerCtrl : wxColourPickerCtrl
+    create(Window parent, Id id, Colour initial_colour, Point pos, Size size, Style style)
+    Colour GetColour()
+    void SetColour(Colour colour)

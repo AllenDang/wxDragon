@@ -35,7 +35,7 @@ extern "C" {
 #include "events/wxd_event_api.h"
 #include "events/wxd_droptarget_api.h" // Extended drop target callbacks
 
-// Shim functions generated from cpp/spec/*.wxd (see shimgen.rs)
+// Shim functions generated from cpp/spec/*.wxd (see shimgen/)
 #include "wxd_generated.h"
 
 // Button and control widgets
@@ -46,18 +46,15 @@ extern "C" {
 #endif
 #include "widgets/wxd_styledtextctrl.h"
 #include "widgets/wxd_bitmaptogglebutton.h"
-#include "widgets/wxd_spinctrl.h"
+#include "widgets/wxd_spinctrldouble.h"
 #include "widgets/wxd_searchctrl.h"
 #include "widgets/wxd_hyperlinkctrl.h"
-#include "widgets/wxd_activityindicator.h"
 #include "widgets/wxd_glcanvas.h"
 #include "widgets/wxd_animationctrl.h"
 #include "widgets/wxd_mediactrl.h"
-#include "widgets/wxd_commandlinkbutton.h"
 #include "widgets/wxd_staticbitmap.h"
 #include "widgets/wxd_genericstaticbitmap.h"
 #include "widgets/wxd_platform_aware_staticbitmap_handler.h"
-#include "widgets/wxd_scrollbar.h"
 #include "widgets/wxd_slider.h"
 #include "widgets/wxd_bitmapbutton.h"
 
@@ -83,8 +80,6 @@ extern "C" {
 #include "widgets/wxd_imagelist.h"
 
 // Container widgets
-#include "widgets/wxd_panel.h"
-#include "widgets/wxd_staticbox.h"
 #include "widgets/wxd_collapsiblepane.h"
 #include "widgets/wxd_splitterwindow.h"
 #include "widgets/wxd_scrolledwindow.h"
