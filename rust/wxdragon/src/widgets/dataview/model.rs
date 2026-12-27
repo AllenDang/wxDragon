@@ -234,12 +234,20 @@ impl DataViewListModel {
 
     /// Insert an empty row at the specified position
     pub fn insert_row(&self, pos: usize) -> bool {
-        unsafe { ffi::wxd_DataViewListModel_InsertRow(self.ptr, pos as u32) }
+        // A position too large to be a row must not wrap round to one that exists.
+        let Ok(pos) = u32::try_from(pos) else {
+            return false;
+        };
+        unsafe { ffi::wxd_DataViewListModel_InsertRow(self.ptr, pos) }
     }
 
     /// Delete a row at the specified position
     pub fn delete_item(&self, row: usize) -> bool {
-        unsafe { ffi::wxd_DataViewListModel_DeleteItem(self.ptr, row as u32) }
+        // A row too large to be one must not wrap round to one that exists.
+        let Ok(row) = u32::try_from(row) else {
+            return false;
+        };
+        unsafe { ffi::wxd_DataViewListModel_DeleteItem(self.ptr, row) }
     }
 
     /// Delete all rows from the model

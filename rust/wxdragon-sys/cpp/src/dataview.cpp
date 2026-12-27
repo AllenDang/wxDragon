@@ -853,6 +853,33 @@ wxd_DataViewCtrl_UnselectAll(wxd_Window_t* self)
     ctrl->UnselectAll();
 }
 
+// wxDataViewListStore reads and writes its rows, and the values in a row, without checking
+// the row or the column it is given. These say whether an index is one the store has.
+static bool
+StoreHasRow(const wxDataViewListStore* store, size_t row)
+{
+    return store && row < store->m_data.size() && store->m_data[row];
+}
+
+// A row has as many values as it was given when it was added, which is fewer than the
+// columns if a column was appended since.
+static bool
+StoreHasValue(const wxDataViewListStore* store, size_t row, size_t col)
+{
+    return StoreHasRow(store, row) && col < store->m_data[row]->m_values.size();
+}
+
+// The row `item` is in, or -1 if the store has no such item. wxDataViewListStore uses the
+// row it finds for an item as an index without checking that it found one.
+static long
+StoreRowOfItem(const wxDataViewListStore* store, const wxDataViewItem& item)
+{
+    if (!store || !item.IsOk())
+        return -1;
+    const unsigned int row = store->GetRow(item);
+    return StoreHasRow(store, row) ? static_cast<long>(row) : -1;
+}
+
 // Standard DataViewListModel implementation
 class WxDDataViewListModel : public wxDataViewListStore {
 private:
@@ -881,7 +908,30 @@ public:
         info.name = name;
         info.type = type;
         m_columns.push_back(info);
+        // Give the rows there already are an empty value for the new column. A row is
+        // read by column index, and wxDataViewListStore refuses to add a row that has a
+        // different number of values from the first one.
+        for (wxDataViewListStoreLine* line : m_data) {
+            if (line && line->m_values.size() < m_columns.size())
+                line->m_values.resize(m_columns.size());
+        }
         return true;
+    }
+
+    // wxDataViewListStore indexes its rows and their values unchecked, and a control asks
+    // for whatever model column its own columns name, which may be one the model lacks.
+    void
+    GetValueByRow(wxVariant& value, unsigned int row, unsigned int col) const override
+    {
+        if (StoreHasValue(this, row, col))
+            wxDataViewListStore::GetValueByRow(value, row, col);
+    }
+
+    bool
+    SetValueByRow(const wxVariant& value, unsigned int row, unsigned int col) override
+    {
+        return StoreHasValue(this, row, col) &&
+               wxDataViewListStore::SetValueByRow(value, row, col);
     }
 
     // Get number of columns we've defined
@@ -945,18 +995,18 @@ wxd_DataViewListModel_SetValue(wxd_DataViewModel_t* self, size_t row, size_t col
 
     WxDDataViewListModel* model = reinterpret_cast<WxDDataViewListModel*>(self);
 
-    // Make sure we have enough columns defined
-    if (col >= model->GetColumnCount()) {
-        return false; // Column index out of bounds
+    // Make sure we have enough columns defined, and that the row exists and has the column
+    if (col >= model->GetColumnCount() || !StoreHasValue(model, row, col)) {
+        return false; // Index out of bounds
     }
 
     // Create a wxVariant from our wxd_Variant_t
     wxVariant wxVariantValue = *reinterpret_cast<const wxVariant*>(variant);
-    // FIXME: Create a wxDataViewItem for the row
-    wxDataViewItem item(reinterpret_cast<void*>(static_cast<size_t>(row + 1)));
 
-    // Set the value
-    return model->SetValue(wxVariantValue, item, static_cast<unsigned int>(col));
+    // Set the value by its row. An item made up from the row number only names that row
+    // until a row is inserted or deleted.
+    return model->SetValueByRow(wxVariantValue, static_cast<unsigned int>(row),
+                                static_cast<unsigned int>(col));
 }
 
 // Column management
@@ -1391,6 +1441,9 @@ wxd_DataViewListModel_InsertRow(wxd_DataViewModel_t* self, uint32_t pos)
     if (colCount == 0)
         return false;
 
+    if (pos > model->GetItemCount())
+        return false;
+
     wxVector<wxVariant> values;
     values.resize(colCount);
     model->InsertItem(pos, values);
@@ -1403,6 +1456,8 @@ wxd_DataViewListModel_DeleteItem(wxd_DataViewModel_t* self, uint32_t row)
     if (!self)
         return false;
     WxDDataViewListModel* model = reinterpret_cast<WxDDataViewListModel*>(self);
+    if (!StoreHasRow(model, row))
+        return false;
     model->DeleteItem(row);
     return true;
 }
@@ -1423,6 +1478,8 @@ wxd_DataViewListModel_GetValue(wxd_DataViewModel_t* self, size_t row, size_t col
     if (!self)
         return nullptr;
     WxDDataViewListModel* model = reinterpret_cast<WxDDataViewListModel*>(self);
+    if (!StoreHasValue(model, row, col))
+        return nullptr;
 
     wxVariant value;
     model->GetValueByRow(value, static_cast<unsigned int>(row), static_cast<unsigned int>(col));
@@ -1491,6 +1548,8 @@ wxd_DataViewListCtrl_InsertItem(wxd_Window_t* self, uint32_t row,
     if (!self)
         return false;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (row > ctrl->GetItemCount())
+        return false;
 
     wxVector<wxVariant> wxValues;
     wxValues.reserve(count);
@@ -1514,6 +1573,8 @@ wxd_DataViewListCtrl_DeleteItem(wxd_Window_t* self, uint32_t row)
     if (!self)
         return false;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasRow(ctrl->GetStore(), row))
+        return false;
     ctrl->DeleteItem(row);
     return true;
 }
@@ -1543,6 +1604,8 @@ wxd_DataViewListCtrl_SetValue(wxd_Window_t* self, uint32_t row, uint32_t col,
     if (!self || !value)
         return;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasValue(ctrl->GetStore(), row, col))
+        return;
     const wxVariant* v = reinterpret_cast<const wxVariant*>(value);
     ctrl->SetValue(*v, row, col);
 }
@@ -1553,6 +1616,8 @@ wxd_DataViewListCtrl_GetValue(wxd_Window_t* self, uint32_t row, uint32_t col)
     if (!self)
         return nullptr;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasValue(ctrl->GetStore(), row, col))
+        return nullptr;
 
     wxVariant value;
     ctrl->GetValue(value, row, col);
@@ -1567,6 +1632,8 @@ wxd_DataViewListCtrl_SetTextValue(wxd_Window_t* self, uint32_t row, uint32_t col
     if (!self)
         return;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasValue(ctrl->GetStore(), row, col))
+        return;
     wxString wxValue = wxString::FromUTF8(value ? value : "");
     ctrl->SetTextValue(wxValue, row, col);
 }
@@ -1578,6 +1645,8 @@ wxd_DataViewListCtrl_GetTextValue(wxd_Window_t* self, uint32_t row, uint32_t col
     if (!self)
         return -1;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasValue(ctrl->GetStore(), row, col))
+        return (int)wxd_cpp_utils::copy_wxstring_to_buffer(wxString(), buffer, buffer_len);
     return (int)wxd_cpp_utils::copy_wxstring_to_buffer(ctrl->GetTextValue(row, col), buffer,
                                                        buffer_len);
 }
@@ -1588,6 +1657,8 @@ wxd_DataViewListCtrl_SetToggleValue(wxd_Window_t* self, uint32_t row, uint32_t c
     if (!self)
         return;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasValue(ctrl->GetStore(), row, col))
+        return;
     ctrl->SetToggleValue(value, row, col);
 }
 
@@ -1597,6 +1668,8 @@ wxd_DataViewListCtrl_GetToggleValue(wxd_Window_t* self, uint32_t row, uint32_t c
     if (!self)
         return false;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasValue(ctrl->GetStore(), row, col))
+        return false;
     return ctrl->GetToggleValue(row, col);
 }
 
@@ -1616,6 +1689,8 @@ wxd_DataViewListCtrl_RowToItem(wxd_Window_t* self, int32_t row)
     if (!self || row < 0)
         return nullptr;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasRow(ctrl->GetStore(), static_cast<size_t>(row)))
+        return nullptr;
     wxDataViewItem item = ctrl->RowToItem(row);
     if (!item.IsOk())
         return nullptr;
@@ -1630,6 +1705,8 @@ wxd_DataViewListCtrl_UnselectRow(wxd_Window_t* self, uint32_t row)
     if (!self)
         return;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasRow(ctrl->GetStore(), row))
+        return;
     ctrl->UnselectRow(row);
 }
 
@@ -1639,6 +1716,8 @@ wxd_DataViewListCtrl_IsRowSelected(wxd_Window_t* self, uint32_t row)
     if (!self)
         return false;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
+    if (!StoreHasRow(ctrl->GetStore(), row))
+        return false;
     return ctrl->IsRowSelected(row);
 }
 
@@ -1649,6 +1728,8 @@ wxd_DataViewListCtrl_SetItemData(wxd_Window_t* self, const wxd_DataViewItem_t* i
         return;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
     const wxDataViewItem* wxItem = reinterpret_cast<const wxDataViewItem*>(item);
+    if (StoreRowOfItem(ctrl->GetStore(), *wxItem) < 0)
+        return;
     ctrl->SetItemData(*wxItem, static_cast<wxUIntPtr>(data));
 }
 
@@ -1659,6 +1740,8 @@ wxd_DataViewListCtrl_GetItemData(wxd_Window_t* self, const wxd_DataViewItem_t* i
         return 0;
     wxDataViewListCtrl* ctrl = reinterpret_cast<wxDataViewListCtrl*>(self);
     const wxDataViewItem* wxItem = reinterpret_cast<const wxDataViewItem*>(item);
+    if (StoreRowOfItem(ctrl->GetStore(), *wxItem) < 0)
+        return 0;
     return static_cast<uintptr_t>(ctrl->GetItemData(*wxItem));
 }
 

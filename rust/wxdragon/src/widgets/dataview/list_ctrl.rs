@@ -29,6 +29,12 @@ pub struct DataViewListCtrl {
     handle: WindowHandle,
 }
 
+/// A row or column index as the C++ layer takes it, or `None` for one too large to be an
+/// index. Casting would wrap such an index round to a row or column that exists.
+fn ffi_index(index: usize) -> Option<u32> {
+    u32::try_from(index).ok()
+}
+
 impl DataViewListCtrl {
     /// Creates a builder for configuring and constructing a DataViewListCtrl.
     pub fn builder(parent: &dyn WxWidget) -> DataViewListCtrlBuilder<'_> {
@@ -271,8 +277,11 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return false;
         }
+        let Some(row) = ffi_index(row) else {
+            return false;
+        };
         let ptrs: Vec<*const ffi::wxd_Variant_t> = values.iter().map(|v| v.as_const_ptr()).collect();
-        unsafe { ffi::wxd_DataViewListCtrl_InsertItem(ptr, row as u32, ptrs.as_ptr(), ptrs.len() as u32, 0) }
+        unsafe { ffi::wxd_DataViewListCtrl_InsertItem(ptr, row, ptrs.as_ptr(), ptrs.len() as u32, 0) }
     }
 
     // ==========================================================================
@@ -293,7 +302,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return false;
         }
-        unsafe { ffi::wxd_DataViewListCtrl_DeleteItem(ptr, row as u32) }
+        let Some(row) = ffi_index(row) else {
+            return false;
+        };
+        unsafe { ffi::wxd_DataViewListCtrl_DeleteItem(ptr, row) }
     }
 
     /// Deletes all items from the list control.
@@ -321,8 +333,11 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return;
         }
+        let (Some(row), Some(col)) = (ffi_index(row), ffi_index(col)) else {
+            return;
+        };
         let v: Variant = value.into();
-        unsafe { ffi::wxd_DataViewListCtrl_SetValue(ptr, row as u32, col as u32, v.as_const_ptr()) }
+        unsafe { ffi::wxd_DataViewListCtrl_SetValue(ptr, row, col, v.as_const_ptr()) }
     }
 
     /// Gets a value from the specified row and column.
@@ -340,7 +355,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return None;
         }
-        let v_ptr = unsafe { ffi::wxd_DataViewListCtrl_GetValue(ptr, row as u32, col as u32) };
+        let (Some(row), Some(col)) = (ffi_index(row), ffi_index(col)) else {
+            return None;
+        };
+        let v_ptr = unsafe { ffi::wxd_DataViewListCtrl_GetValue(ptr, row, col) };
         if v_ptr.is_null() {
             None
         } else {
@@ -366,8 +384,11 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return;
         }
+        let (Some(row), Some(col)) = (ffi_index(row), ffi_index(col)) else {
+            return;
+        };
         let c_str = CString::new(value).unwrap_or_default();
-        unsafe { ffi::wxd_DataViewListCtrl_SetTextValue(ptr, row as u32, col as u32, c_str.as_ptr()) }
+        unsafe { ffi::wxd_DataViewListCtrl_SetTextValue(ptr, row, col, c_str.as_ptr()) }
     }
 
     /// Gets a text value from the specified row and column.
@@ -387,12 +408,15 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return String::new();
         }
-        let len = unsafe { ffi::wxd_DataViewListCtrl_GetTextValue(ptr, row as u32, col as u32, std::ptr::null_mut(), 0) };
+        let (Some(row), Some(col)) = (ffi_index(row), ffi_index(col)) else {
+            return String::new();
+        };
+        let len = unsafe { ffi::wxd_DataViewListCtrl_GetTextValue(ptr, row, col, std::ptr::null_mut(), 0) };
         if len < 0 {
             return String::new();
         }
         let mut buf = vec![0; len as usize + 1];
-        unsafe { ffi::wxd_DataViewListCtrl_GetTextValue(ptr, row as u32, col as u32, buf.as_mut_ptr(), buf.len()) };
+        unsafe { ffi::wxd_DataViewListCtrl_GetTextValue(ptr, row, col, buf.as_mut_ptr(), buf.len()) };
         unsafe { CStr::from_ptr(buf.as_ptr()).to_string_lossy().into_owned() }
     }
 
@@ -414,7 +438,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return;
         }
-        unsafe { ffi::wxd_DataViewListCtrl_SetToggleValue(ptr, row as u32, col as u32, value) }
+        let (Some(row), Some(col)) = (ffi_index(row), ffi_index(col)) else {
+            return;
+        };
+        unsafe { ffi::wxd_DataViewListCtrl_SetToggleValue(ptr, row, col, value) }
     }
 
     /// Gets a toggle (boolean) value from the specified row and column.
@@ -434,7 +461,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return false;
         }
-        unsafe { ffi::wxd_DataViewListCtrl_GetToggleValue(ptr, row as u32, col as u32) }
+        let (Some(row), Some(col)) = (ffi_index(row), ffi_index(col)) else {
+            return false;
+        };
+        unsafe { ffi::wxd_DataViewListCtrl_GetToggleValue(ptr, row, col) }
     }
 
     // ==========================================================================
@@ -473,7 +503,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return None;
         }
-        let item_ptr = unsafe { ffi::wxd_DataViewListCtrl_RowToItem(ptr, row as i32) };
+        let Ok(row) = i32::try_from(row) else {
+            return None;
+        };
+        let item_ptr = unsafe { ffi::wxd_DataViewListCtrl_RowToItem(ptr, row) };
         if item_ptr.is_null() {
             None
         } else {
@@ -517,7 +550,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return;
         }
-        unsafe { ffi::wxd_DataViewListCtrl_UnselectRow(ptr, row as u32) }
+        let Some(row) = ffi_index(row) else {
+            return;
+        };
+        unsafe { ffi::wxd_DataViewListCtrl_UnselectRow(ptr, row) }
     }
 
     /// Checks if a row is selected.
@@ -534,7 +570,10 @@ impl DataViewListCtrl {
         if ptr.is_null() {
             return false;
         }
-        unsafe { ffi::wxd_DataViewListCtrl_IsRowSelected(ptr, row as u32) }
+        let Some(row) = ffi_index(row) else {
+            return false;
+        };
+        unsafe { ffi::wxd_DataViewListCtrl_IsRowSelected(ptr, row) }
     }
 
     // ==========================================================================
