@@ -492,6 +492,21 @@ fn build_wxdragon_wrapper(
     if target_env != "msvc" {
         // Set CMake build type based on Rust profile
         cmake_config.define("CMAKE_BUILD_TYPE", if is_debug { "Debug" } else { "Release" });
+
+        // Debug information is most of the size of a debug build of wxWidgets, so leave it out if
+        // the Cargo profile turns it off for this package. Otherwise forget any earlier choice, as
+        // the CMake cache outlives a change of profile.
+        if is_debug {
+            let debug_info = std::env::var("DEBUG").map_or(true, |v| v != "false");
+            for language in ["C", "CXX", "OBJC", "OBJCXX"] {
+                let flags = format!("CMAKE_{language}_FLAGS_DEBUG");
+                if debug_info {
+                    cmake_config.configure_arg(format!("-U{flags}"));
+                } else {
+                    cmake_config.define(flags, "");
+                }
+            }
+        }
     }
 
     let dst = cmake_config.build();
