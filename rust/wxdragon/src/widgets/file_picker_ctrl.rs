@@ -36,13 +36,13 @@ pub enum FilePickerCtrlEvent {
 
 /// Event data for FilePickerCtrl events
 #[derive(Debug)]
-pub struct FilePickerCtrlEventData {
-    event: Event,
+pub struct FilePickerCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl FilePickerCtrlEventData {
+impl<'a> FilePickerCtrlEventData<'a> {
     /// Create a new FilePickerCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

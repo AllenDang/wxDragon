@@ -99,19 +99,19 @@ pub enum TaskBarIconEvent {
 
 /// Data associated with TaskBarIcon events
 #[derive(Debug)]
-pub struct TaskBarIconEventData {
-    pub event: MouseEventData,
+pub struct TaskBarIconEventData<'a> {
+    pub event: MouseEventData<'a>,
 }
 
-impl TaskBarIconEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> TaskBarIconEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: MouseEventData::new(event),
         }
     }
 
     /// Create from a raw Event if it's a taskbar event
-    pub fn from_event(event: Event) -> Option<Self> {
+    pub fn from_event(event: Event<'a>) -> Option<Self> {
         // The macro handles event type validation, so we can create the event data directly
         Some(Self::new(event))
     }

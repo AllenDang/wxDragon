@@ -101,13 +101,13 @@ pub enum CheckBoxEvent {
 
 /// Event data for `CheckBox` events.
 #[derive(Debug)]
-pub struct CheckBoxEventData {
-    base: CommandEventData,
+pub struct CheckBoxEventData<'a> {
+    base: CommandEventData<'a>,
 }
 
-impl CheckBoxEventData {
+impl<'a> CheckBoxEventData<'a> {
     /// Creates new `CheckBoxEventData` from base `CommandEventData`.
-    pub(crate) fn new(event: Event) -> Self {
+    pub(crate) fn new(event: Event<'a>) -> Self {
         Self {
             base: CommandEventData::new(event),
         }

@@ -249,14 +249,14 @@ pub enum SliderEventType {
 
 /// Event data for a `SpinCtrl::ValueChanged` event.
 #[derive(Debug)]
-pub struct SliderEvent {
+pub struct SliderEvent<'a> {
     /// The base command event data.
-    pub base: CommandEventData,
+    pub base: CommandEventData<'a>,
 }
 
-impl SliderEvent {
+impl<'a> SliderEvent<'a> {
     /// Creates a new [`SliderEvent`] from a generic [`Event`].
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             base: CommandEventData::new(event),
         }

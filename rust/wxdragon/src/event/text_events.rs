@@ -14,12 +14,12 @@ pub enum TextEvent {
 
 /// Event data for text events
 #[derive(Debug)]
-pub struct TextEventData {
-    pub event: CommandEventData,
+pub struct TextEventData<'a> {
+    pub event: CommandEventData<'a>,
 }
 
-impl TextEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> TextEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: CommandEventData::new(event),
         }

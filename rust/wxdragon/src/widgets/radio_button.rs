@@ -148,13 +148,13 @@ pub enum RadioButtonEvent {
 
 /// Event data for `RadioButton` events.
 #[derive(Debug)]
-pub struct RadioButtonEventData {
-    base: CommandEventData,
+pub struct RadioButtonEventData<'a> {
+    base: CommandEventData<'a>,
 }
 
-impl RadioButtonEventData {
+impl<'a> RadioButtonEventData<'a> {
     /// Creates new `RadioButtonEventData` from base `CommandEventData`.
-    pub(crate) fn new(event: Event) -> Self {
+    pub(crate) fn new(event: Event<'a>) -> Self {
         Self {
             base: CommandEventData::new(event),
         }

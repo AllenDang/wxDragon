@@ -124,13 +124,13 @@ pub enum GridEvent {
 
 /// Event data for Grid events
 #[derive(Debug)]
-pub struct GridEventData {
-    event: Event,
+pub struct GridEventData<'a> {
+    event: Event<'a>,
 }
 
-impl GridEventData {
+impl<'a> GridEventData<'a> {
     /// Create a new GridEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

@@ -33,13 +33,13 @@ pub enum DirPickerCtrlEvent {
 
 /// Event data for DirPickerCtrl events
 #[derive(Debug)]
-pub struct DirPickerCtrlEventData {
-    event: Event,
+pub struct DirPickerCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl DirPickerCtrlEventData {
+impl<'a> DirPickerCtrlEventData<'a> {
     /// Create a new DirPickerCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

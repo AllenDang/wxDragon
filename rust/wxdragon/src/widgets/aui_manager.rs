@@ -639,14 +639,14 @@ pub enum AuiManagerEvent {
 
 /// Event data for AuiManager events
 #[derive(Debug)]
-pub struct AuiManagerEventData {
+pub struct AuiManagerEventData<'a> {
     /// The raw event from wxWidgets
-    event: Event,
+    event: Event<'a>,
 }
 
-impl AuiManagerEventData {
+impl<'a> AuiManagerEventData<'a> {
     /// Create a new AuiManagerEventData from an Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

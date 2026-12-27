@@ -21,12 +21,12 @@ pub enum AuiNotebookEvent {
 
 /// A native AUI notebook event, valid only during its callback.
 #[derive(Debug)]
-pub struct AuiNotebookEventData {
-    event: Event,
+pub struct AuiNotebookEventData<'a> {
+    event: Event<'a>,
 }
 
-impl AuiNotebookEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> AuiNotebookEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

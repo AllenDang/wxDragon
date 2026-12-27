@@ -3,12 +3,12 @@ use crate::geometry::Point;
 
 /// Common data for command events (button clicks, menu selections, etc.)
 #[derive(Debug)]
-pub struct CommandEventData {
-    pub event: Event,
+pub struct CommandEventData<'a> {
+    pub event: Event<'a>,
 }
 
-impl CommandEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> CommandEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         CommandEventData { event }
     }
 
@@ -35,12 +35,12 @@ impl CommandEventData {
 
 /// Data for mouse events
 #[derive(Debug)]
-pub struct MouseEventData {
-    pub event: Event,
+pub struct MouseEventData<'a> {
+    pub event: Event<'a>,
 }
 
-impl MouseEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> MouseEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         MouseEventData { event }
     }
 
@@ -82,12 +82,12 @@ impl MouseEventData {
 
 /// Data for keyboard events
 #[derive(Debug)]
-pub struct KeyEventData {
-    pub event: Event,
+pub struct KeyEventData<'a> {
+    pub event: Event<'a>,
 }
 
-impl KeyEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> KeyEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         KeyEventData { event }
     }
 

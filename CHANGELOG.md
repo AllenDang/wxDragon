@@ -6,6 +6,7 @@
 
 - **WebView**: On Windows and Linux, file downloads are now blocked unless the app allows them, following wxWidgets 3.4.0. Before, depending on the backend, the file was saved or the user was asked where to save it. Migration: bind `on_download_requested` and call `allow` on its event for each download that should go ahead.
 - **ListCtrl**: On Linux and macOS, `hit_test` and mouse events in report view now use coordinates that include the header, as on Windows, following wxWidgets 3.4.0. Migration: remove any adjustment for the header's height.
+- **Events**: `Event` and the event data types that hold it, such as `CommandEventData`, `MouseButtonEvent`, `WindowEventData` and each widget's event data, now have a lifetime, `Event<'a>`, that ends when the handler returns. wxWidgets destroys the event after the handler, but `Event` is `Copy` and a public field of the event data, so safe code could keep a copy and read the destroyed event later. The compiler now rejects that. Handler closures don't change, but a struct field or `impl` block that names one of these types needs a lifetime, such as `CommandEventData<'a>` or `impl CommandEventData<'_>`. Migration: keep owned values from the event, such as `get_id()`, `get_position()` or `get_string()`, instead of the event or its data (#237).
 
 ### New Features
 

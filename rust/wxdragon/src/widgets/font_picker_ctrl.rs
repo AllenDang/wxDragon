@@ -34,13 +34,13 @@ pub enum FontPickerCtrlEvent {
 
 /// Event data for a FontChanged event
 #[derive(Debug)]
-pub struct FontChangedEventData {
-    event: Event,
+pub struct FontChangedEventData<'a> {
+    event: Event<'a>,
 }
 
-impl FontChangedEventData {
+impl<'a> FontChangedEventData<'a> {
     /// Create a new FontChangedEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

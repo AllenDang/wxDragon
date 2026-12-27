@@ -349,13 +349,13 @@ pub enum StyledTextCtrlEvent {
 
 /// Event data for a StyledTextCtrl event
 #[derive(Debug)]
-pub struct StyledTextCtrlEventData {
-    event: Event,
+pub struct StyledTextCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl StyledTextCtrlEventData {
+impl<'a> StyledTextCtrlEventData<'a> {
     /// Create a new StyledTextCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

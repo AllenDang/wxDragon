@@ -53,13 +53,13 @@ pub enum AuiToolBarEvent {
 
 /// Event data for an AuiToolBar event
 #[derive(Debug)]
-pub struct AuiToolBarEventData {
-    event: Event,
+pub struct AuiToolBarEventData<'a> {
+    event: Event<'a>,
 }
 
-impl AuiToolBarEventData {
+impl<'a> AuiToolBarEventData<'a> {
     /// Create a new AuiToolBarEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

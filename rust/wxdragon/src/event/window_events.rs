@@ -54,23 +54,23 @@ pub enum WindowEvent {
 
 /// Data for window events that can be converted to appropriate specific event type
 #[derive(Debug)]
-pub enum WindowEventData {
-    MouseButton(MouseButtonEvent),
-    MouseMotion(MouseMotionEvent),
-    MouseEnter(MouseEnterEvent),
-    MouseLeave(MouseLeaveEvent),
-    Magnify(MagnifyEvent),
-    Keyboard(KeyboardEvent),
-    Size(WindowSizeEvent),
-    Idle(IdleEventData),
-    Activate(ActivateEventData),
-    Session(SessionEventData),
-    General(Event),
+pub enum WindowEventData<'a> {
+    MouseButton(MouseButtonEvent<'a>),
+    MouseMotion(MouseMotionEvent<'a>),
+    MouseEnter(MouseEnterEvent<'a>),
+    MouseLeave(MouseLeaveEvent<'a>),
+    Magnify(MagnifyEvent<'a>),
+    Keyboard(KeyboardEvent<'a>),
+    Size(WindowSizeEvent<'a>),
+    Idle(IdleEventData<'a>),
+    Activate(ActivateEventData<'a>),
+    Session(SessionEventData<'a>),
+    General(Event<'a>),
 }
 
-impl WindowEventData {
+impl<'a> WindowEventData<'a> {
     /// Create a new WindowEventData from an Event, based on the event type
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         // Replace the unsafe block with a direct call
         let win_event = event._as_ptr();
         if win_event.is_null() {
@@ -135,12 +135,12 @@ impl WindowEventData {
 
 /// Mouse button events (left/right/middle click, up/down)
 #[derive(Debug)]
-pub struct MouseButtonEvent {
-    pub event: MouseEventData,
+pub struct MouseButtonEvent<'a> {
+    pub event: MouseEventData<'a>,
 }
 
-impl MouseButtonEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> MouseButtonEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: MouseEventData::new(event),
         }
@@ -153,12 +153,12 @@ impl MouseButtonEvent {
 
 /// Mouse motion events
 #[derive(Debug)]
-pub struct MouseMotionEvent {
-    pub event: MouseEventData,
+pub struct MouseMotionEvent<'a> {
+    pub event: MouseEventData<'a>,
 }
 
-impl MouseMotionEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> MouseMotionEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: MouseEventData::new(event),
         }
@@ -171,12 +171,12 @@ impl MouseMotionEvent {
 
 /// Mouse enter events
 #[derive(Debug)]
-pub struct MouseEnterEvent {
-    pub event: MouseEventData,
+pub struct MouseEnterEvent<'a> {
+    pub event: MouseEventData<'a>,
 }
 
-impl MouseEnterEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> MouseEnterEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: MouseEventData::new(event),
         }
@@ -189,12 +189,12 @@ impl MouseEnterEvent {
 
 /// Mouse leave events
 #[derive(Debug)]
-pub struct MouseLeaveEvent {
-    pub event: MouseEventData,
+pub struct MouseLeaveEvent<'a> {
+    pub event: MouseEventData<'a>,
 }
 
-impl MouseLeaveEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> MouseLeaveEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: MouseEventData::new(event),
         }
@@ -207,12 +207,12 @@ impl MouseLeaveEvent {
 
 /// Pinch-to-zoom (magnify) events, e.g. from a trackpad gesture.
 #[derive(Debug)]
-pub struct MagnifyEvent {
-    pub event: MouseEventData,
+pub struct MagnifyEvent<'a> {
+    pub event: MouseEventData<'a>,
 }
 
-impl MagnifyEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> MagnifyEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: MouseEventData::new(event),
         }
@@ -230,12 +230,12 @@ impl MagnifyEvent {
 
 /// Keyboard events
 #[derive(Debug)]
-pub struct KeyboardEvent {
-    pub event: KeyEventData,
+pub struct KeyboardEvent<'a> {
+    pub event: KeyEventData<'a>,
 }
 
-impl KeyboardEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> KeyboardEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self {
             event: KeyEventData::new(event),
         }
@@ -287,12 +287,12 @@ impl KeyboardEvent {
 
 /// Window size events
 #[derive(Debug)]
-pub struct WindowSizeEvent {
-    pub event: Event,
+pub struct WindowSizeEvent<'a> {
+    pub event: Event<'a>,
 }
 
-impl WindowSizeEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> WindowSizeEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 
@@ -313,12 +313,12 @@ impl WindowSizeEvent {
 
 /// Idle events
 #[derive(Debug)]
-pub struct IdleEventData {
-    pub event: Event,
+pub struct IdleEventData<'a> {
+    pub event: Event<'a>,
 }
 
-impl IdleEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> IdleEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 
@@ -337,18 +337,18 @@ impl IdleEventData {
 
 /// Activate events (window gaining or losing focus at the OS level)
 #[derive(Debug)]
-pub struct ActivateEventData {
-    pub event: Event,
+pub struct ActivateEventData<'a> {
+    pub event: Event<'a>,
 }
 
 /// Data for application/session termination events.
 #[derive(Debug)]
-pub struct SessionEventData {
-    pub event: Event,
+pub struct SessionEventData<'a> {
+    pub event: Event<'a>,
 }
 
-impl SessionEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> SessionEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 
@@ -363,8 +363,8 @@ impl SessionEventData {
     }
 }
 
-impl ActivateEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> ActivateEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

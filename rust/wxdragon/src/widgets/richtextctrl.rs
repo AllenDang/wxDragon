@@ -88,13 +88,13 @@ pub enum RichTextCtrlEvent {
 
 /// Event data for a RichTextCtrl event
 #[derive(Debug)]
-pub struct RichTextCtrlEventData {
-    event: Event,
+pub struct RichTextCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl RichTextCtrlEventData {
+impl<'a> RichTextCtrlEventData<'a> {
     /// Create a new RichTextCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

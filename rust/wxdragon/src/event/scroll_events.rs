@@ -28,12 +28,12 @@ pub enum ScrollEventType {
 
 /// Event data for scroll events
 #[derive(Debug)]
-pub struct ScrollEvent {
-    pub event: Event,
+pub struct ScrollEvent<'a> {
+    pub event: Event<'a>,
 }
 
-impl ScrollEvent {
-    pub fn new(event: Event) -> Self {
+impl<'a> ScrollEvent<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

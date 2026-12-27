@@ -44,12 +44,12 @@ pub enum NotificationMessageEvent {
 }
 
 #[derive(Debug)]
-pub struct NotificationMessageEventData {
-    event: Event,
+pub struct NotificationMessageEventData<'a> {
+    event: Event<'a>,
 }
 
-impl NotificationMessageEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> NotificationMessageEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

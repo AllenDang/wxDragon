@@ -58,13 +58,13 @@ pub enum TextCtrlEvent {
 
 /// Event data for a TextCtrl event
 #[derive(Debug)]
-pub struct TextCtrlEventData {
-    event: Event,
+pub struct TextCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl TextCtrlEventData {
+impl<'a> TextCtrlEventData<'a> {
     /// Create a new TextCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

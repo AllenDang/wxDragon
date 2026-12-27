@@ -54,12 +54,12 @@ impl std::ops::BitOr for FSWatcherEventKind {
 
 /// Event data for a `FileSystemWatcher` event.
 #[derive(Debug)]
-pub struct FSWatcherEventData {
-    event: Event,
+pub struct FSWatcherEventData<'a> {
+    event: Event<'a>,
 }
 
-impl FSWatcherEventData {
-    pub fn new(event: Event) -> Self {
+impl<'a> FSWatcherEventData<'a> {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

@@ -243,13 +243,13 @@ pub enum CollapsiblePaneEvent {
 
 /// Event data for a CollapsiblePane event.
 #[derive(Debug)]
-pub struct CollapsiblePaneEventData {
-    event: Event,
+pub struct CollapsiblePaneEventData<'a> {
+    event: Event<'a>,
 }
 
-impl CollapsiblePaneEventData {
+impl<'a> CollapsiblePaneEventData<'a> {
     /// Create a new CollapsiblePaneEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

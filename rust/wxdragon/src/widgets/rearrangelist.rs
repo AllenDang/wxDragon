@@ -40,13 +40,13 @@ pub enum RearrangeListEvent {
 
 /// Event data for RearrangeList events
 #[derive(Debug)]
-pub struct RearrangeListEventData {
-    event: Event,
+pub struct RearrangeListEventData<'a> {
+    event: Event<'a>,
 }
 
-impl RearrangeListEventData {
+impl<'a> RearrangeListEventData<'a> {
     /// Create a new RearrangeListEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

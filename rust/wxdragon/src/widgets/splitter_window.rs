@@ -61,13 +61,13 @@ pub enum SplitterEvent {
 
 /// Event data for a SplitterWindow event
 #[derive(Debug)]
-pub struct SplitterEventData {
-    event: Event,
+pub struct SplitterEventData<'a> {
+    event: Event<'a>,
 }
 
-impl SplitterEventData {
+impl<'a> SplitterEventData<'a> {
     /// Create a new SplitterEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

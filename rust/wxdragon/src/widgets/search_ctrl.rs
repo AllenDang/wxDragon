@@ -33,13 +33,13 @@ pub enum SearchCtrlEvent {
 
 /// Event data for a SearchCtrl event
 #[derive(Debug)]
-pub struct SearchCtrlEventData {
-    event: Event,
+pub struct SearchCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl SearchCtrlEventData {
+impl<'a> SearchCtrlEventData<'a> {
     /// Create a new SearchCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 

@@ -32,13 +32,13 @@ pub enum ColourPickerCtrlEvent {
 
 /// Event data for ColourPickerCtrl events
 #[derive(Debug)]
-pub struct ColourPickerCtrlEventData {
-    event: Event,
+pub struct ColourPickerCtrlEventData<'a> {
+    event: Event<'a>,
 }
 
-impl ColourPickerCtrlEventData {
+impl<'a> ColourPickerCtrlEventData<'a> {
     /// Create a new ColourPickerCtrlEventData from a generic Event
-    pub fn new(event: Event) -> Self {
+    pub fn new(event: Event<'a>) -> Self {
         Self { event }
     }
 
