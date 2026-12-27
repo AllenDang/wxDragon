@@ -317,21 +317,33 @@ wxd_ListCtrl_EditLabel(wxd_ListCtrl_t* self, int64_t item)
 }
 
 // --- ListCtrl Event Data Accessors ---
+
+// The event as a wxListEvent, or null if it is some other kind of event. A handler can be
+// given any event, such as a list box's command event that reached an editable list box's
+// list handlers, so the accessors must not read it as a wxListEvent unchecked.
+static const wxListEvent*
+GetListEvent(const wxd_Event_t* event)
+{
+    if (!event)
+        return nullptr;
+    return dynamic_cast<const wxListEvent*>(reinterpret_cast<const wxEvent*>(event));
+}
+
 WXD_EXPORTED int32_t
 wxd_ListEvent_GetItemIndex(wxd_Event_t* event)
 {
-    if (!event)
+    const wxListEvent* evt = GetListEvent(event);
+    if (!evt)
         return -1;
-    wxListEvent* evt = static_cast<wxListEvent*>(reinterpret_cast<wxEvent*>(event));
     return static_cast<int32_t>(evt->GetIndex());
 }
 
 WXD_EXPORTED int
 wxd_ListEvent_GetColumn(wxd_Event_t* event)
 {
-    if (!event)
+    const wxListEvent* evt = GetListEvent(event);
+    if (!evt)
         return -1; // Or some other error value
-    wxListEvent* evt = static_cast<wxListEvent*>(reinterpret_cast<wxEvent*>(event));
     return evt->GetColumn(); // For column click events
 }
 
@@ -340,8 +352,9 @@ wxd_ListEvent_GetLabel(const wxd_Event_t* event, char* buffer, size_t buffer_len
 {
     if (!event)
         return -1;
-    const wxListEvent* evt =
-        static_cast<const wxListEvent*>(reinterpret_cast<const wxEvent*>(event));
+    const wxListEvent* evt = GetListEvent(event);
+    if (!evt)
+        return 0; // An event of another kind has no label
     wxString label = evt->GetLabel();
     return (int)wxd_cpp_utils::copy_wxstring_to_buffer(label, buffer, buffer_len);
 }
@@ -349,9 +362,9 @@ wxd_ListEvent_GetLabel(const wxd_Event_t* event, char* buffer, size_t buffer_len
 WXD_EXPORTED bool
 wxd_ListEvent_IsEditCancelled(wxd_Event_t* event)
 {
-    if (!event)
-        return true; // Default to cancelled if event is null
-    wxListEvent* evt = static_cast<wxListEvent*>(reinterpret_cast<wxEvent*>(event));
+    const wxListEvent* evt = GetListEvent(event);
+    if (!evt)
+        return true; // Default to cancelled if there is no list event
     return evt->IsEditCancelled();
 }
 

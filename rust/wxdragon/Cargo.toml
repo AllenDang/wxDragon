@@ -193,3 +193,8 @@ harness = false
 name = "aui_manager_events"
 required-features = ["aui"]
 harness = false
+
+[[test]]
+name = "event_data_wrong_kind"
+# Events are processed on the GUI thread, which must be the OS main thread.
+harness = false

@@ -31,6 +31,7 @@
 - **CheckBox**: `is_checked` and `get_value` no longer fail a wxWidgets assertion on a checkbox with the `ThreeState` style. They now give `true` only in the checked state.
 - **ListBox**: `get_selection` and `get_string_selection` no longer fail a wxWidgets assertion on a list box with the `Multiple` or `Extended` style on Windows and GTK. They give the first selected item, as documented. `get_string_selection` also gives `None` rather than an empty string when nothing is selected.
 - **AUI**: `AuiManager`'s event methods, such as `on_pane_close` and `on_render`, no longer corrupt memory or crash. They bound the handler on wxDragon's own wrapper around the `wxAuiManager` as if it were an event handler. They now bind it on the managed window, where wxWidgets sends a manager's events first.
+- **Events**: `ListCtrlEventData`, `ColourPickerCtrlEventData` and `FSWatcherEventData` no longer read past the end of an event of another class. Their accessors cast the event to `wxListEvent`, `wxColourPickerEvent` or `wxFileSystemWatcherEvent` without checking it, though a handler can be given any event, such as a list box's command event that reaches an editable list box's list handlers. They now give the same value as for no event.
 
 ### Build
 
