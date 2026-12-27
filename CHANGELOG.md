@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- **ComboBox**: `get_range` now gives an empty string for a negative start, instead of aborting the program. wxWidgets throws a C++ exception for one, and the exception left the C++ layer for Rust.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 
 ### Build
