@@ -20,12 +20,14 @@
 - **Choice**: Added `delete`, `find_string`, `set_string` and `set_string_selection`, wrapping the `wxChoice` methods of the same names. An index out of range does nothing rather than failing a wxWidgets assertion.
 - **CheckBox**: Added `get_three_state_value`, `set_three_state_value`, `is_three_state` and `is_third_state_allowed_for_user`, with the `CheckBoxState` enum, wrapping `wxCheckBox::Get3StateValue`, `Set3StateValue`, `Is3State` and `Is3rdStateAllowedForUser`. A checkbox with the `ThreeState` style could be created before, but its undetermined state couldn't be read or set.
 - **Slider**: Added `set_line_size`, `get_line_size`, `set_page_size`, `get_page_size`, `set_tick_freq`, `get_tick_freq`, `set_tick`, `clear_ticks`, `set_selection`, `get_sel_start`, `get_sel_end` and `clear_sel`, wrapping the `wxSlider` methods of the same names, and the `SelRange` and `Inverse` styles. The selection range is only shown on Windows, and macOS keeps the line size, page size and tick interval without using them.
+- **ListBox**: Added `get_selections`, `is_selected`, `deselect` and `deselect_all`, wrapping `wxListBox::GetSelections`, `IsSelected`, `Deselect` and `DeselectAll`. A list box with the `Multiple` or `Extended` style had no way to give all its selected items.
 
 ### Bug Fixes
 
 - **ComboBox**: `get_range` now gives an empty string for a negative start, instead of aborting the program. wxWidgets throws a C++ exception for one, and the exception left the C++ layer for Rust.
 - **App**: `call_after` now posts its callback to the event loop like `wxEvtHandler::CallAfter`, rather than leaving it for the next idle event. A callback queued from another thread used to wait until something else woke the loop, such as the mouse moving, and callbacks ran at most ten per idle event, so a busy window could hold them up. They now wake the loop, run before idle events and inside modal dialogs' loops, and all run in one pass.
 - **CheckBox**: `is_checked` and `get_value` no longer fail a wxWidgets assertion on a checkbox with the `ThreeState` style. They now give `true` only in the checked state.
+- **ListBox**: `get_selection` and `get_string_selection` no longer fail a wxWidgets assertion on a list box with the `Multiple` or `Extended` style on Windows and GTK. They give the first selected item, as documented. `get_string_selection` also gives `None` rather than an empty string when nothing is selected.
 
 ### Build
 

@@ -173,3 +173,8 @@ harness = false
 name = "slider_ticks_and_steps"
 # Cocoa must initialize on the OS main thread, not a Cargo test worker.
 harness = false
+
+[[test]]
+name = "listbox_selections"
+# Cocoa must initialize on the OS main thread, not a Cargo test worker.
+harness = false

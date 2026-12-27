@@ -135,7 +135,8 @@ impl ListBox {
 
     /// Gets the index of the currently selected item.
     /// Returns `None` if no item is selected (matches `NOT_FOUND`) or if the listbox has been destroyed.
-    /// Note: For multi-selection list boxes, this returns the *first* selected item.
+    /// Note: For multi-selection list boxes, this returns the *first* selected item; use
+    /// `get_selections` for all of them.
     pub fn get_selection(&self) -> Option<u32> {
         let ptr = self.listbox_ptr();
         if ptr.is_null() {
@@ -175,8 +176,8 @@ impl ListBox {
     }
 
     /// Selects or deselects an item at the given index.
-    /// For single-selection list boxes, `select = true` selects the item.
-    /// For multi-selection list boxes, `select = true` toggles the selection.
+    /// In a single-selection list box, selecting an item deselects the others; in a
+    /// multi-selection list box, the other items keep their state.
     /// No-op if the listbox has been destroyed.
     pub fn set_selection(&self, index: u32, select: bool) {
         let ptr = self.listbox_ptr();
@@ -184,6 +185,51 @@ impl ListBox {
             return;
         }
         unsafe { ffi::wxd_ListBox_SetSelection(ptr, index as i32, select) };
+    }
+
+    /// Gets the indices of all the selected items, in ascending order, for a list box with
+    /// the `Multiple` or `Extended` style. For a single-selection list box, gives the
+    /// selected item, if any.
+    /// Returns an empty vector if the listbox has been destroyed.
+    pub fn get_selections(&self) -> Vec<u32> {
+        let ptr = self.listbox_ptr();
+        if ptr.is_null() {
+            return Vec::new();
+        }
+        let count = unsafe { ffi::wxd_ListBox_GetSelections(ptr, std::ptr::null_mut(), 0) };
+        if count <= 0 {
+            return Vec::new();
+        }
+        let mut buffer = vec![0i32; count as usize];
+        let written = unsafe { ffi::wxd_ListBox_GetSelections(ptr, buffer.as_mut_ptr(), buffer.len() as i32) };
+        buffer.truncate(written.clamp(0, count) as usize);
+        buffer.into_iter().map(|i| i as u32).collect()
+    }
+
+    /// Returns `true` if the item at the given index is selected.
+    /// Returns `false` if the listbox has been destroyed.
+    pub fn is_selected(&self, index: u32) -> bool {
+        let ptr = self.listbox_ptr();
+        if ptr.is_null() {
+            return false;
+        }
+        unsafe { ffi::wxd_ListBox_IsSelected(ptr, index as i32) }
+    }
+
+    /// Deselects the item at the given index. The same as `set_selection(index, false)`.
+    /// No-op if the listbox has been destroyed.
+    pub fn deselect(&self, index: u32) {
+        self.set_selection(index, false);
+    }
+
+    /// Deselects every item.
+    /// No-op if the listbox has been destroyed.
+    pub fn deselect_all(&self) {
+        let ptr = self.listbox_ptr();
+        if ptr.is_null() {
+            return;
+        }
+        unsafe { ffi::wxd_ListBox_DeselectAll(ptr) };
     }
 
     /// Selects an item by its string value.
